@@ -17,7 +17,7 @@ import { activateInit } from './init';
 import { warnLegacyExtensions } from './legacy';
 import { activateTableEditor, deactivateTableEditor } from './tableEditor/activateTableEditor';
 import { activateWebviewProbe } from './webviewHtml';
-import { activatePocMermaid } from './poc/webviewMermaid';
+import { activateMermaid } from './mermaid/render';
 
 export function activate(context: vscode.ExtensionContext) {
     initLocate(context.extensionPath);
@@ -28,7 +28,7 @@ export function activate(context: vscode.ExtensionContext) {
     activateRevision(context);
     activateTableEditor(context);
     activateWebviewProbe(context);
-    activatePocMermaid(context);
+    activateMermaid(context);
     warnLegacyExtensions();
 }
 

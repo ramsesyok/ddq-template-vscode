@@ -12,6 +12,8 @@ ddq CLI を使わない Marketplace 向けの拡張（`ramsesyok.ddq-template-vs
   `diagrams/mmd-<キー>.svg` を読むだけで、無ければ拡張の「PDF を作成」「HTML を作成」を案内して止まる。キャッシュと描いた環境の
   照合（`ddq identity`）・`DDQ_BIN`・`DDQ_MERMAID_ENGINE`・`DDQ_DIAGRAM_CACHE` は使わない。キャッシュのキーは変わらない。
   プレビュー（`quarto preview`）の描き方は変わらない
+- mermaid を VSCode の Webview で SVG にする処理を入れた（`src/mermaid/`。発行への組み込みはまだ）。描いた SVG の先頭に
+  `<!-- ddq <版> engine=webview mermaid=<版> vscode=<版> -->` を書き、mermaid か VSCode の版が変われば描き直す
 
 以下は旧リポジトリ（`ramsesyok.ddq-template`）の変更履歴。
 

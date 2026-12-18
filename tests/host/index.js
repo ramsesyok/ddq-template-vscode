@@ -121,6 +121,8 @@ async function run() {
     assert.deepStrictEqual(stale, [], `旧 ID のコマンドが残っている: ${stale}`);
     say('旧 ID（ddqRevision.* / ddqTableEditor.*）のコマンドは登録されない');
 
+    await mermaid();
+
     // 4) 改訂履歴の編集画面（Custom Editor）。実物の ddq が要るので、差し替えのときは飛ばす
     if (process.env.DDQ_IS_REAL === '1') {
         await revisionEditor(docs, ddq);
@@ -131,6 +133,51 @@ async function run() {
     }
 
     fs.writeFileSync(path.join(process.env.HOST_OUT, 'host-result.txt'), log.join('\n'), 'utf8');
+}
+
+/**
+ * mermaid を Webview で描き、キャッシュ diagrams/mmd-<キー>.svg に書く（docs/pure-extension-study.md §5）。
+ * 単体テスト（src/mermaid/plan.test.ts）では見られない、Webview の中で mermaid.min.js が CSP と
+ * 資産の範囲の中で動き、SVG が拡張まで届くことを見る。
+ */
+async function mermaid() {
+    const repo = path.resolve(__dirname, '../..');
+    const folder = path.join(process.env.HOST_OUT, 'mermaid');
+    const ext = path.join(folder, '_extensions', 'ddq');
+    fs.mkdirSync(path.join(folder, 'chapters'), { recursive: true });
+    fs.mkdirSync(ext, { recursive: true });
+    fs.writeFileSync(path.join(ext, '_extension.yml'), 'title: DDQ\nversion: "0.0.0-host"\n');
+    fs.copyFileSync(path.join(repo, 'template', 'mermaid-config.json'), path.join(ext, 'mermaid-config.json'));
+    fs.writeFileSync(
+        path.join(folder, 'index.qmd'),
+        '# 図\n\n```mermaid\nflowchart LR\n  A[受注] --> B[出荷]\n```\n\n```mermaid\nsequenceDiagram\n  利用者->>システム: 受注\n```\n'
+    );
+    // 同じ図は 1 回だけ描く。書けない図は描けなかった図として返る（ほかの図は描く）
+    fs.writeFileSync(
+        path.join(folder, 'chapters', 'a.qmd'),
+        '```mermaid\nflowchart LR\n  A[受注] --> B[出荷]\n```\n\n```mermaid\nこれは図ではない\n```\n'
+    );
+
+    const first = await vscode.commands.executeCommand('ddqTemplate.internal.renderMermaid', folder);
+    assert.strictEqual(first.total, 3, JSON.stringify(first));
+    assert.strictEqual(first.rendered.length, 2, JSON.stringify(first));
+    assert.strictEqual(first.failed.length, 1, JSON.stringify(first));
+    for (const job of first.rendered) {
+        const svg = fs.readFileSync(job.svg, 'utf8');
+        const [head, body] = [svg.split('\n', 1)[0], svg.slice(svg.indexOf('\n') + 1)];
+        assert.match(head, /^<!-- ddq 0\.0\.0-host engine=webview mermaid=\d+\.\d+\.\d+ vscode=\S+ -->$/, head);
+        assert.ok(body.startsWith('<svg'), body.slice(0, 80));
+        assert.ok(path.basename(job.svg) === `mmd-${job.key}.svg`, job.svg);
+        // PDF（Typst）で文字が消えないよう HTML ラベル（foreignObject）を使わない（mermaid-config.json の htmlLabels: false）
+        assert.ok(!body.includes('foreignObject'), `foreignObject がある: ${job.code}`);
+    }
+    assert.ok(!fs.existsSync(first.failed[0].job.svg), '描けなかった図のキャッシュが残っている');
+    say('mermaid を Webview で描いてキャッシュに書く（同じ図は 1 回、描けない図は失敗として返す）');
+
+    const second = await vscode.commands.executeCommand('ddqTemplate.internal.renderMermaid', folder);
+    assert.strictEqual(second.fresh, 2, JSON.stringify(second));
+    assert.strictEqual(second.rendered.length, 0, JSON.stringify(second));
+    say('いまの環境で描いたキャッシュは描き直さない');
 }
 
 /** 一覧の編集指示から original を除く（original を返さない古い ddq の出力と同じ形）。 */

@@ -240,7 +240,7 @@ Typst ではモジュールも値なので `design-doc.with(style: style)` で�
 
 ## 11. 実装ステップ（案）
 
-1. フィルタの mermaid をキャッシュ読みだけにし、PlantUML を消す（§5.3）
+1. フィルタの mermaid をキャッシュ読みだけにし、PlantUML を消す（§5.3）… **済**（2026-12-19。`release-guide.typ` と利用マニュアルの PlantUML の記述は 6 で直す）
 2. 拡張に Webview の描画を入れ、キーを `diagrams.json` の契約で試験する（§5.2）
 3. 拡張に作成・機構の更新・発行を入れ、CLI の呼び出しを外す（§4・§7）
 4. 改訂履歴・ラベル付けを外す

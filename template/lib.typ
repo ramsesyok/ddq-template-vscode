@@ -56,8 +56,8 @@
 // ---- フォント ----
 // 本文（見出し・表・キャプション・様式の文字も）の書体。Meiryo UI を既定にし、
 // 無い環境では Yu Gothic → MS PGothic に落ちる。
-// **HTML（design-doc.css の --ddq-sans）と図（mermaid-config.json の fontFamily・
-// plantuml-config.puml の defaultFontName）も同じ書体にそろえてある。変えるなら 3 か所とも。**
+// **HTML（design-doc.css の --ddq-sans）と図（mermaid-config.json の fontFamily）も
+// 同じ書体にそろえてある。変えるなら 3 か所とも。**
 #let JP-SANS = ("Meiryo UI", "Yu Gothic", "MS PGothic")
 // コードブロック・インラインコード（```…``` と `…`）の書体。
 // 満たしたい条件は2つ:
@@ -936,7 +936,7 @@
 //    └───────┴──────────────┴───────────────┘  ← 列比 IPO-COLS
 //
 //  2つの table の境目は罫線が二重になるので IPO-STACK-OVERLAP で1本ぶん重ねる。
-//  自由な結線が要る場合は process に SVG/PlantUML 画像を貼る
+//  自由な結線が要る場合は process に SVG 画像を貼る
 //  （項目単位の配線は自動組版では再現しない方針。CLAUDE.md「既知の限界」参照）。
 //
 //  qmd から使うときは design-doc.lua が ::: {.ipo} div をこの呼び出しに変換する。

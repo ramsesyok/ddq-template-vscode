@@ -25,5 +25,5 @@
 :::
 
 - 形式は **SVG** がもっともよい（拡大しても劣化しない）。PNG は 300dpi 以上にする。
-- `diagrams/` の `*.mmd`（mermaid）・`*.puml`（PlantUML）は、「DDQ: 図を変換」
+- `diagrams/` の `*.mmd`（mermaid）は、「DDQ: 図を変換」
   （`ddq diagrams`）で SVG に変換して、同じように貼れる。

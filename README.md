@@ -10,7 +10,7 @@
 Markdown（Quarto）で書いた原稿から、社内様式の PDF とレビュー用の HTML を作ります。
 
 - **作成** … 設計書リポジトリを新しく作る。2 つ目以降の文書（執筆フォルダ）を足す
-- **発行** … PDF / HTML の作成と、図（Mermaid / PlantUML）の変換を VSCode から実行する
+- **発行** … PDF / HTML の作成と、図（Mermaid）の変換を VSCode から実行する
 - **ラベル一覧** … 見出し・表・図の Quarto ラベルを一覧し、無いものに付ける
 - **改訂履歴** … 見出し・表・図の単位で変更を並べ、修正内容を書いて改訂履歴表を作る
 - **表エディタ** … 統一テーブル記法 `::: {.tbl …}` を表計算のように編集する（セル結合も可）
@@ -24,7 +24,6 @@ Markdown（Quarto）で書いた原稿から、社内様式の PDF とレビュ�
 | Visual Studio Code | 1.85 以上 |
 | Quarto | 1.9.38 以上。PDF / HTML の作成に使う。見つからないときは案内が出ます |
 | ddq | 拡張に同梱しています（Windows x64）。別に入れる必要はありません |
-| PlantUML（使うときだけ） | LAN 内の PlantUML サーバ、または `plantuml.jar` と Java 8 以上。`plantuml.jar` は拡張にも配布 zip にも入っていません。PlantUML の公式リリースから取得し、環境変数 `DDQ_PLANTUML_JAR` にパスを設定してください（利用マニュアル 11 章） |
 
 ## 導入
 

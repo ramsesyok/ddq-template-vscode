@@ -2,14 +2,11 @@
 --  設計書様式用 Quarto/Pandoc フィルタ（typst 出力用）
 --  執筆者が qmd で使える記法を lib.typ の様式機能に対応付ける:
 --   1) ```mermaid フェンス → 出力先で振る舞いを変える:
---        - PDF(typst) と 配布 HTML(MERMAID_SVG=1) … `ddq mermaid` で SVG 化して画像に
---          置換（diagrams/ に内容ハッシュでキャッシュ）。ddq は既存の Edge/Chrome を
---          headless で使い、無ければ内蔵レンダラで描く（cli/DESIGN.md §5）。
---        - 執筆者プレビュー HTML(既定) … Quarto 同梱 mermaid でクライアント描画（ddq 不要）
---   1') ```plantuml フェンス → PlantUML サーバ（LAN のサーバ、または ddq が上げる
---        ローカルの PicoWeb）に HTTP で描かせて SVG 化し、画像に置換（同じく
---        diagrams/ にキャッシュ）。ブラウザ内で描く実装が無いので、プレビューでも
---        サーバが要る。届かなければプレビューはソース表示で続行、発行は停止。
+--        - PDF(typst) と 配布 HTML(MERMAID_SVG=1) … 拡張が描いたキャッシュ
+--          diagrams/mmd-<内容ハッシュ>.svg を画像として置く。フィルタは描かない
+--          （描くのは VSCode 拡張の Webview。docs/pure-extension-study.md §5）。
+--          キャッシュが無ければエラーで止め、拡張の「PDF を作成」を案内する。
+--        - 執筆者プレビュー HTML(既定) … Quarto 同梱 mermaid でクライアント描画
 --   2) ::: {.landscape} div → #landscape[...]（横向きページ）
 --   3) ::: {.ipo} div → #ipo(...)（IPO図。最初の見出し = 機能名 / 処理名、
 --      入力/処理/出力（Input/Process/Output 可）の見出しで3列に分割）
@@ -23,15 +20,11 @@
 --   ROOT  … 執筆フォルダ（プロジェクトルート）。図の出力先 diagrams/ の親。
 -- 解決の優先順位:
 --   ROOT: DOC_ROOT env → quarto.project.directory → QUARTO_PROJECT_DIR env → '.'
--- SVG 化に使う ddq の実行ファイルは DDQ_BIN env（`ddq pdf` / `ddq html` が自分の
--- パスを渡す）→ PATH 上の `ddq` の順に探す（cli/DESIGN.md §6）。
 local function _norm(p) return (p or ''):gsub('\\', '/'):gsub('/+$', '') end
 local ROOT = _norm(os.getenv('DOC_ROOT'))
 if ROOT == '' then ROOT = _norm(quarto and quarto.project and quarto.project.directory) end
 if ROOT == '' then ROOT = _norm(os.getenv('QUARTO_PROJECT_DIR')) end
 if ROOT == '' then ROOT = '.' end
-local DDQ = os.getenv('DDQ_BIN')
-if DDQ == nil or DDQ == '' then DDQ = 'ddq' end
 -- **Windows では ROOT が ANSI コードページ（日本語環境なら CP932）のバイト列で届く**
 -- quarto.project.directory も環境変数も Pandoc の Lua（C の getenv）を経由するため、
 -- UTF-8 ではなく ANSI コードページに変換された状態で渡る（実測）。一方 Quarto は
@@ -49,7 +42,6 @@ end
 local DIAG = ROOT .. '/diagrams'
 local ASSETS = ROOT .. '/_extensions/ddq'
 local IS_TYPST = FORMAT == 'typst'
-local plantuml_server
 local custom_tables = {}
 local crossref_options = {}
 
@@ -78,22 +70,22 @@ local function read_file(p)
 end
 
 -- mermaid の設定（テーマ・htmlLabels・フォント）の単一ソース。
--- DDQ 拡張内の mermaid-config.json（ddq update が機構ファイルとして置く）。
--- SVG 化（ddq mermaid）とプレビューのクライアント描画の**両方**がこれを読むので、
--- 執筆者が見る図と発行版の図の設定が食い違わない。無ければ nil を返し、SVG 化は
--- ddq に埋め込まれた同じ既定を使い、プレビューは Quarto 既定のまま描く。
+-- DDQ 拡張内の mermaid-config.json（拡張が機構ファイルとして置く）。
+-- SVG 化（VSCode 拡張の Webview）とプレビューのクライアント描画の**両方**がこれを読むので、
+-- 執筆者が見る図と発行版の図の設定が食い違わない。無ければ nil を返し、
+-- プレビューは Quarto 既定のまま描く。
 local function mermaid_conf_path()
   local here = ASSETS .. '/mermaid-config.json'
   if file_exists(here) then return here end
   return nil
 end
 
--- 図のキャッシュ（diagrams/mmd-<key>.svg / puml-<key>.svg）のキー。
+-- 図のキャッシュ（diagrams/mmd-<key>.svg）のキー。
 -- 図のソースだけでなく、出来上がりを変えうるものをすべて混ぜる:
---   テンプレートの版（フィルタ・ddq・レンダラの版を代表する）と、呼び出し側が渡す
---   設定・エンジンなど。どれかが変われば別のファイル名になり、古い絵を使い回さない。
+--   テンプレートの版（フィルタ・拡張・mermaid.js の版を代表する）と、設定。
+--   どれかが変われば別のファイル名になり、古い絵を使い回さない。
 -- 16 桁（64 bit）にするのは、文書内の図の数で偶然の衝突を無視できるようにするため。
--- 版が上がったときに残る古いキャッシュは `ddq update` が消す。
+-- 描く側（拡張）も同じキーを求める。期待値は tests/fixtures/contract/diagrams.json。
 local manifest = read_file(ASSETS .. '/_extension.yml') or ''
 local VERSION = manifest:match('\nversion: "([^"]+)"') or '?'
 
@@ -112,128 +104,32 @@ local function cached_svg(p)
   return head:find('<svg', 1, true) ~= nil
 end
 
--- 図の出来上がりは、キーに入れたもの（版・設定・ソース）のほかに、描く端末の環境にも
--- 左右される: ブラウザの実体（更新・入れ替え）、端末のフォント、PlantUML サーバの版。
--- これらはキーに入れず（プレビューでも ddq やサーバ無しでキャッシュを使えるように）、
--- SVG の先頭コメントに記録しておき、**発行時に**いまの環境と違えば描き直す。
--- いまの環境は ddq に聞く（`ddq identity`。1 回の実行で 1 度だけ）。聞けなければ判定しない。
--- DDQ_DIAGRAM_CACHE=keep なら照合しない（接続環境で作ったキャッシュを、ブラウザの無い
--- オフライン環境へ持ち込んで同じ絵のまま使うとき。利用マニュアル 11 章）。
-local KEEP_CACHE = os.getenv('DDQ_DIAGRAM_CACHE') == 'keep'
-local IDENTITY
-local function ddq_identity()
-  if IDENTITY == nil then
-    local ok, out = pcall(pandoc.pipe, DDQ, { 'identity' }, '')
-    local ok2, id = false, nil
-    if ok then ok2, id = pcall(pandoc.json.decode, out) end
-    IDENTITY = (ok2 and type(id) == 'table') and id or false
-  end
-  return IDENTITY or nil
-end
-
--- SVG の 1 行目（ddq / フィルタが書く `<!-- ddq … -->`）
-local function svg_header(p)
-  local f = io.open(p, 'rb')
-  if not f then return '' end
-  local line = f:read('*l') or ''
-  f:close()
-  return (line:gsub('\r$', ''))
-end
-
--- mermaid のキャッシュが、いまの環境で描いたものと同じか（エンジン・mermaid.js・ブラウザ・フォント）
-local function mermaid_env_matches(svg)
-  if KEEP_CACHE then return true end
-  local id = ddq_identity()
-  if not id then return true end
-  return svg_header(svg) == '<!-- ddq ' .. id.version .. ' ' .. id.mermaid .. ' -->'
-end
-
--- 1 図分のキャッシュの置き場所。`fresh` は、いまの環境で描いた SVG が既にあるか。
--- エンジン（browser / merman）で出来上がりが違う。自動選択の結果はここでは分からないので、
--- 明示されていればその値、無ければ 'auto' をキーに混ぜる。
+-- 1 図分のキャッシュの置き場所。
+-- キーの 3 番目は描画エンジン（旧 DDQ_MERMAID_ENGINE）の名残で、常に 'auto'。
+-- 既存のキャッシュ名を変えないために残している。
 -- 設定は改行を LF にそろえてから混ぜる（文字モードの io.open が CRLF を LF にするのは Windows
--- だけなので。ddq の先回り（prerender）も LF にそろえる。cli/tests/fixtures/contract/diagrams.json）。
+-- だけなので。描く側の拡張も LF にそろえる）。
+-- 描いた端末の環境（mermaid・VSCode の版）は SVG の先頭コメントにあり、照合と描き直しは
+-- 描く側の拡張が行う。フィルタは照合しない。
 local function mermaid_target(code)
   local conf = mermaid_conf_path()
   local conf_text = conf and (read_file(conf) or '') or ''
-  local hash = cache_key('mermaid', os.getenv('DDQ_MERMAID_ENGINE') or 'auto',
-    (conf_text:gsub('\r\n', '\n')), code)
-  local t = {
-    conf = conf,
+  local hash = cache_key('mermaid', 'auto', (conf_text:gsub('\r\n', '\n')), code)
+  return {
     svg = DIAG .. '/mmd-' .. hash .. '.svg',
     rel = diag_rel() .. '/mmd-' .. hash .. '.svg',
-    mmd = DIAG .. '/mmd-' .. hash .. '.mmd',
   }
-  -- ここに来るのは発行時（SVG 化するとき）だけなので、環境の照合もここで行う
-  t.fresh = cached_svg(t.svg) and mermaid_env_matches(t.svg)
-  return t
 end
 
--- 文書の中のまだ描いていない mermaid を、ddq mermaid の 1 回の呼び出しでまとめて描く。
--- ddq mermaid はブラウザを 1 回だけ起動して全部を描くので、図ごとに呼ぶより速い
--- （実測: 1 図ずつだと 1 図 0.9 秒、100 図の一括で 1 図 0.27 秒。ブラウザの起動が大半）。
--- 失敗しても止めない: 描けなかった図は、この後の CodeBlock で 1 図ずつ描き直し、そこで
--- 図ごとの分かりやすいエラーを出す。Windows のコマンドラインの長さ（32767 文字）に
--- 収まるよう、長くなったら分けて呼ぶ。
-local BATCH_CHARS = 24000
-local function prerender_mermaid(codes)
-  local jobs, seen = {}, {}
-  for _, code in ipairs(codes) do
-    local t = mermaid_target(code)
-    if not t.fresh and not seen[t.svg] then
-      seen[t.svg] = true
-      t.code = code
-      table.insert(jobs, t)
-    end
-  end
-  if #jobs == 0 then return end
-  pandoc.system.make_directory(DIAG, true)
-  local conf = jobs[1].conf
-  local function run(batch)
-    local args = { 'mermaid', '-i' }
-    for _, t in ipairs(batch) do table.insert(args, t.mmd) end
-    table.insert(args, '-o')
-    for _, t in ipairs(batch) do table.insert(args, t.svg) end
-    table.insert(args, '-b'); table.insert(args, 'transparent')
-    if conf then table.insert(args, '-c'); table.insert(args, conf) end
-    pcall(pandoc.pipe, DDQ, args, '')
-  end
-  local batch, chars = {}, 0
-  for _, t in ipairs(jobs) do
-    local f = assert(io.open(t.mmd, 'w')); f:write(t.code); f:close()
-    local len = #t.mmd + #t.svg + 8
-    if #batch > 0 and chars + len > BATCH_CHARS then
-      run(batch); batch, chars = {}, 0
-    end
-    table.insert(batch, t); chars = chars + len
-  end
-  run(batch)
-end
-
+-- 発行時（PDF・配布 HTML）の mermaid。キャッシュを読むだけで、描かない。
 local function render_mermaid(code)
   local t = mermaid_target(code)
-  local conf, svg, rel, mmd = t.conf, t.svg, t.rel, t.mmd
-  if t.fresh then return rel, svg end
-  pandoc.system.make_directory(DIAG, true)
-  local f = assert(io.open(mmd, 'w')); f:write(code); f:close()
-  -- `ddq mermaid` を **シェルを介さず** 起動する（pandoc.pipe）。os.execute だと cmd.exe の
-  -- 引用符の解釈（先頭が " で始まるコマンド行の扱い）に振り回されるため。
-  -- ブラウザの探索（EXECUTABLE_BROWSER → Edge → Chrome）と内蔵レンダラへの
-  -- フォールバックは ddq 側で行うので、ここは入出力と設定を渡すだけでよい。
-  local args = { 'mermaid', '-i', mmd, '-o', svg, '-b', 'transparent' }
-  if conf then table.insert(args, '-c'); table.insert(args, conf) end
-  local ok, err = pcall(pandoc.pipe, DDQ, args, '')
-  if not ok or not file_exists(svg) then
-    local detail = ''
-    if type(err) == 'table' and err.output then detail = '\n  ' .. tostring(err.output)
-    elseif err then detail = '\n  ' .. tostring(err) end
-    error('mermaid の変換に失敗しました: ' .. mmd .. detail ..
-      '\n  1) `ddq pdf` / `ddq html` から実行してください（ddq が DDQ_BIN でフィルタに渡ります）。' ..
-      '\n     素の quarto render から SVG 化するときは ddq を PATH に置いてください（探した実行ファイル: ' .. DDQ .. '）。' ..
-      '\n  2) ブラウザ（Edge/Chrome）が使えないときは内蔵レンダラで描きます。' ..
-      '\n     明示するなら EXECUTABLE_BROWSER=<msedge/chrome の実行ファイル> または DDQ_MERMAID_ENGINE=merman。')
-  end
-  return rel, svg
+  if cached_svg(t.svg) then return t.rel, t.svg end
+  error('mermaid の図が描かれていません（キャッシュ ' .. t.svg .. ' がありません）。' ..
+    '\n  VSCode の DDQ 拡張の「PDF を作成」「HTML を作成」から実行してください' ..
+    '（拡張が図を描いてから Quarto を呼びます）。' ..
+    '\n  素の quarto render では、拡張が描いていない図を PDF・配布 HTML にできません。' ..
+    '\n  図の先頭: ' .. (code:match('^[^\n]*') or ''))
 end
 
 -- 図の幅（本文幅に対する %）の上限が2つある。
@@ -300,9 +196,9 @@ local function fig_width(path)
   return pct .. '%'
 end
 
--- mermaid をベクター SVG に焼くのは PDF(typst) と、配布 HTML（build-html.sh が
+-- mermaid をベクター SVG にするのは PDF(typst) と、配布 HTML（拡張の「HTML を作成」が
 -- MERMAID_SVG=1 を渡す）。図を PDF と一致させ、Quarto の figure 採番に載せるため。
--- 既定の HTML（＝執筆者の quarto preview）は node を使わずクライアント描画にする。
+-- 既定の HTML（＝執筆者の quarto preview）はクライアント描画にする。
 local WANT_SVG = (FORMAT == 'typst') or (os.getenv('MERMAID_SVG') == '1')
 
 -- クライアント描画用に、Quarto 同梱の mermaid ランタイム（native ```{mermaid} と
@@ -318,7 +214,7 @@ local function inject_mermaid_runtime()
     scripts = { base .. 'mermaid.min.js', base .. 'mermaid-init.js' },
     stylesheets = { base .. 'mermaid.css' },
   })
-  -- 発行版（ddq の SVG）と同じ設定でブラウザにも描かせる。
+  -- 発行版（拡張が描いた SVG）と同じ設定でブラウザにも描かせる。
   -- mermaid-init.js は読み込まれた時点で mermaid.initialize() を呼び、Quarto 既定の
   -- テーマ CSS を当ててしまうので、そのあと（after-body）で同じ設定を渡し直す。
   -- 実際の描画は window の load で走るため、上書き後の設定が効く。
@@ -333,236 +229,7 @@ local function inject_mermaid_runtime()
   end
 end
 
--- ============================================================
---  PlantUML（```plantuml フェンス）
---
---  mermaid と違いブラウザ内で描く実装が無いので、プレビュー・配布 HTML・PDF の
---  すべてで PlantUML サーバに HTTP で描かせ、SVG を画像として貼る（cli/DESIGN.md §13）。
---  サーバは次の順で決め、最初に届いたものを render の間だけ覚えておく:
---    DDQ_PLANTUML_SERVER（ddq pdf / html / diagrams が内部で上げたサーバ）
---    → PLANTUML_SERVER（端末の環境変数）
---    → _quarto.yml の ddq.plantuml-server:（設計書リポジトリで共有する LAN のサーバ）
---    → http://127.0.0.1:18080（執筆者が手で上げる `ddq plantuml serve` の既定）
---  どこにも届かなければ、プレビューではソースを枠付きで表示して続行し
---  （render を止めない）、発行（typst / MERMAID_SVG=1）ではエラーで止める。
---
---  HTTP は Windows 同梱の curl.exe を pandoc.pipe で呼ぶ（POST /render）。
---  pandoc.mediabag.fetch は GET しかできず、タイムアウトも指定できないため
---  （落ちたサーバに章ごとに 21 秒待たされる。実測）。POST なら URL 長の制約も無い。
---  設定 plantuml-config.puml は @startuml の直後に連結して送る（サーバは -config を
---  受けない）。連結後のソースをハッシュするので、設定を変えれば図は再生成される。
---  構文エラーでもサーバは「エラー内容を描いた SVG」を 200 で返すので、
---  X-PlantUML-Diagram-Error ヘッダで判定し、その図は書かない。
--- ============================================================
-local PUML_DEFAULT_SERVER = 'http://127.0.0.1:18080'
-local PUML_CONF = 'plantuml-config.puml'
--- 到達確認の結果。nil = 未確認、false = どこにも届かない、table = { url, version, from }
-local puml_server = nil
--- 届かなかった候補の説明（エラーメッセージ用）
-local puml_tried = {}
-
--- curl を起動する。成功なら stdout、失敗なら nil と説明。
--- curl にプロキシを使わせない宛先。この端末のサーバ（ddq が上げたローカルの PicoWeb）は、
--- 環境変数 http_proxy / HTTP_PROXY があると curl がプロキシへ送ってしまい届かない
--- （社内でプロキシを設定した端末で起きる。docs/cli-impl U-0006 の試験で確認。ddq 自身の
--- 到達確認はプロキシを使わないので、ddq は「届く」と判断したのに描けない、という食い違いになる）。
--- 利用者が NO_PROXY / no_proxy に書いた宛先はそのまま活かす（--noproxy は環境変数を置き換えるため）。
-local function noproxy_list()
-  local list = { '127.0.0.1', 'localhost', '::1' }
-  for _, name in ipairs({ 'NO_PROXY', 'no_proxy' }) do
-    local v = os.getenv(name)
-    if v and v ~= '' then table.insert(list, v) end
-  end
-  return table.concat(list, ',')
-end
-
-local function curl(args, input)
-  local full = { '--noproxy', noproxy_list() }
-  for _, a in ipairs(args) do table.insert(full, a) end
-  args = full
-  local ok, out = pcall(pandoc.pipe, 'curl', args, input or '')
-  if ok then return out end
-  if type(out) == 'table' then
-    -- pandoc.pipe のエラー: { command, error_code, output }
-    local code = tonumber(out.error_code) or -1
-    local why = ({ [6] = 'ホスト名を解決できません', [7] = '接続できません', [28] = 'タイムアウト' })[code]
-      or ('curl 終了コード ' .. code)
-    local detail = tostring(out.output or ''):gsub('[ \t\r\n]+$', '')  -- 日本語の末尾を削らない
-    if detail ~= '' then why = why .. '（' .. detail .. '）' end
-    return nil, why
-  end
-  return nil, tostring(out)
-end
-
--- サーバの候補を優先順に返す
-local function puml_candidates()
-  local list = {}
-  local function add(url, from)
-    if url and url ~= '' then table.insert(list, { url = (url:gsub('/+$', '')), from = from }) end
-  end
-  add(os.getenv('DDQ_PLANTUML_SERVER'), 'DDQ_PLANTUML_SERVER')
-  add(os.getenv('PLANTUML_SERVER'), 'PLANTUML_SERVER')
-  add(plantuml_server, '_quarto.yml の ddq.plantuml-server')
-  add(PUML_DEFAULT_SERVER, '既定（ddq plantuml serve）')
-  return list
-end
-
--- 届くサーバを 1 つ決める（render 中は 1 回だけ調べる）。/serverinfo は PicoWeb が
--- 版を返す。公式 plantuml-server には無いかもしれないので、HTTP で応答があれば
--- 状態コードに関わらず「届いた」とみなし、版は取れたときだけ記録する。
-local function puml_find_server()
-  if puml_server ~= nil then return puml_server end
-  for _, c in ipairs(puml_candidates()) do
-    local out, why = curl({ '-s', '-S', '--connect-timeout', '2', '-m', '5', c.url .. '/serverinfo' })
-    if out then
-      c.version = out:match('"version"%s*:%s*"([^"]*)"')
-      puml_server = c
-      return c
-    end
-    table.insert(puml_tried, '  ' .. c.url .. '（' .. c.from .. '）: ' .. tostring(why))
-  end
-  puml_server = false
-  return false
-end
-
--- フェンスの中身を、サーバに送る 1 図分のソースにする。
---   - 改行を LF に揃える（CRLF だと @startuml の行に当たらず設定が連結されない。実測）
---   - 先頭が @start… でなければ @startuml … @enduml で包む
---   - plantuml-config.puml の中身を @start… の直後に連結する
--- 返り値: ソース, 連結した行数（エラーの行番号を原稿の行に戻すため）
-local function puml_source(code)
-  code = code:gsub('\r\n', '\n'):gsub('\r', '\n')
-  if code:sub(-1) ~= '\n' then code = code .. '\n' end
-  local conf = read_file(ASSETS .. '/' .. PUML_CONF) or ''
-  conf = conf:gsub('\r\n', '\n')
-  if conf ~= '' and conf:sub(-1) ~= '\n' then conf = conf .. '\n' end
-  local head, rest = code:match('^(%s*@start%w+[^\n]*\n)(.*)$')
-  local src
-  if head then
-    src = head .. conf .. rest
-  else
-    src = '@startuml\n' .. conf .. code .. '@enduml\n'
-  end
-  local _, injected = conf:gsub('\n', '')
-  return src, injected
-end
-
--- サーバに 1 図を描かせる。成功なら SVG 文字列、失敗なら nil と理由。
-local function puml_render(server, src, injected)
-  local body = pandoc.json.encode({ source = src, options = { '-tsvg', '-charset', 'UTF-8' } })
-  -- -D - でヘッダを stdout に混ぜる。Expect: を空にするのは、本文が 1KB を超えると curl が
-  -- 100-continue を待って 1 秒止まるため（サーバは 100 を返さない）。
-  local out, why = curl({
-    '-s', '-S', '--connect-timeout', '2', '-m', '120', '-X', 'POST',
-    '-H', 'Content-Type: application/json', '-H', 'Expect:',
-    '--data-binary', '@-', '-D', '-', server.url .. '/render',
-  }, body)
-  if not out then return nil, 'サーバ ' .. server.url .. ' に送れません: ' .. tostring(why) end
-  -- ヘッダブロックは複数あり得る（1xx）。最後のブロックの次が本文。
-  local hdr, rest = out:match('^(HTTP/.-\r?\n)\r?\n(.*)$')
-  while rest and rest:match('^HTTP/') do
-    hdr, rest = rest:match('^(HTTP/.-\r?\n)\r?\n(.*)$')
-  end
-  if not hdr then return nil, 'サーバの応答を解釈できません' end
-  local status = hdr:match('^HTTP/%S+%s+(%d+)')
-  local perr = hdr:match('\n[Xx]%-[Pp]lant[Uu][Mm][Ll]%-[Dd]iagram%-[Ee]rror:%s*([^\r\n]*)')
-  if perr then
-    local line = tonumber(hdr:match('\n[Xx]%-[Pp]lant[Uu][Mm][Ll]%-[Dd]iagram%-[Ee]rror%-[Ll]ine:%s*(%d+)'))
-    if line then
-      -- 連結した設定の行数と、補った @startuml の 1 行を差し引いて原稿の行に戻す
-      local n = line - injected - 1
-      perr = perr .. '（フェンス内 ' .. math.max(n, 1) .. ' 行目付近）'
-    end
-    return nil, perr
-  end
-  if status ~= '200' then return nil, 'サーバが HTTP ' .. tostring(status) .. ' を返しました' end
-  if not rest:match('^%s*<') then return nil, 'サーバの応答が SVG ではありません' end
-  return rest
-end
-
--- フェンス → diagrams/puml-<hash>.svg。成功なら (相対パス, 絶対パス)、失敗なら (nil, 理由)。
--- この端末で動くサーバか（127.x.x.x / localhost）。Rust の plantuml::is_local_url と同じ判定。
--- ローカルのサーバはこの端末のフォントで組むので、フォントの指紋も照合する。
-local function puml_is_local(url)
-  local host = ((url or ''):match('^%a+://([^/:]+)') or ''):lower()
-  return host == 'localhost' or host:match('^127%.') ~= nil
-end
-
--- PlantUML のキャッシュが、いま使うサーバで描いたものと同じか（発行時だけ照合する）。
---   - サーバの版（/serverinfo）が同じ
---   - ローカルのサーバなら: ローカルで描いたもので、フォントの指紋が同じ
---     （ローカルのサーバはビルドごとに空きポートで上がるので、URL は比べない）
---   - LAN のサーバなら: 同じ URL のサーバで描いたもの
-local function puml_env_matches(svg, server)
-  if KEEP_CACHE then return true end
-  local head = svg_header(svg)
-  if (head:match(' plantuml=(%S+)') or '') ~= (server.version or '?') then return false end
-  local url = head:match(' server=(%S+)') or ''
-  if puml_is_local(server.url) then
-    if not puml_is_local(url) then return false end
-    local id = ddq_identity()
-    return not id or head:match(' fonts=(%S+)') == id.fonts
-  end
-  return url == server.url
-end
-
-local function render_plantuml(code)
-  local src, injected = puml_source(code)
-  -- src は共通設定（plantuml-config.puml）を連結済み。サーバはキーに入れない
-  -- （プレビューではサーバ無しでもキャッシュを見せたいので、サーバの違いは発行時に先頭コメントで照合する）。
-  local hash = cache_key('plantuml', src)
-  local svg = DIAG .. '/puml-' .. hash .. '.svg'
-  local rel = diag_rel() .. '/puml-' .. hash .. '.svg'
-  if cached_svg(svg) then
-    -- 執筆者プレビューはそのまま使う（サーバが無くても図が見える）
-    if not WANT_SVG then return rel, svg end
-    local server = puml_find_server()
-    if not server or puml_env_matches(svg, server) then return rel, svg end
-  end
-  local server = puml_find_server()
-  if not server then
-    return nil, 'PlantUML サーバが見つかりません。\n' .. table.concat(puml_tried, '\n')
-  end
-  local out, err = puml_render(server, src, injected)
-  if not out then return nil, err end
-  pandoc.system.make_directory(DIAG, true)
-  -- 送ったソースも残す（mermaid の .mmd と同じ。図が変なときに手で再現できる）
-  local f = assert(io.open(DIAG .. '/puml-' .. hash .. '.puml', 'wb')); f:write(src); f:close()
-  local ver = VERSION
-  -- ローカルのサーバで描いたときはフォントの指紋も残す（Rust の plantuml::svg_header と同じ形）
-  local fonts = ''
-  local id = puml_is_local(server.url) and ddq_identity()
-  if id then fonts = ' fonts=' .. id.fonts end
-  local header = '<!-- ddq ' .. ver .. ' engine=plantuml plantuml=' .. (server.version or '?') ..
-    ' server=' .. server.url .. fonts .. ' -->\n'
-  f = assert(io.open(svg, 'wb')); f:write(header .. out); f:close()
-  return rel, svg
-end
-
 function CodeBlock(el)
-  if el.classes:includes('plantuml') then
-    local rel, abs = render_plantuml(el.text)
-    if rel then
-      local img = pandoc.Image({}, rel, '',
-        pandoc.Attr('', {}, { { 'width', fig_width(abs) } }))
-      return pandoc.Para({ img })
-    end
-    local msg = 'PlantUML の図を描けませんでした: ' .. abs
-    if WANT_SVG then
-      error(msg ..
-        '\n  1) LAN のサーバを使うなら _quarto.yml の ddq.plantuml-server: か環境変数 PLANTUML_SERVER に URL を書いてください。' ..
-        '\n  2) 自分の端末で描くなら Java と plantuml.jar を用意し、`ddq pdf` / `ddq html` から実行してください' ..
-        '（ddq が内部でサーバを上げます）。素の quarto render なら `ddq plantuml serve` を起動しておいてください。' ..
-        '\n  3) HTTP には Windows 同梱の curl.exe を使います。PATH に無い端末では動きません。')
-    end
-    -- 執筆者プレビュー: 止めずにソースを枠付きで出す（design-doc.css の .plantuml-fallback）
-    return pandoc.Div({
-      pandoc.Para({ pandoc.Strong(msg) }),
-      pandoc.Para({ pandoc.Str('LAN の PlantUML サーバ（_quarto.yml の ddq.plantuml-server）か、' ..
-        'ローカルの ddq plantuml serve を起動すると図が表示されます。PDF・配布 HTML ではエラーになります。') }),
-      pandoc.CodeBlock(el.text, pandoc.Attr('', { 'plantuml-source' })),
-    }, pandoc.Attr('', { 'plantuml-fallback' }))
-  end
   if el.classes:includes('mermaid') then
     if WANT_SVG then
       local rel, abs = render_mermaid(el.text)
@@ -1425,17 +1092,14 @@ function Pandoc(doc)
 end
 
 -- ============================================================
---  フィルタの順序: mermaid の一括変換 → 各要素の変換
+--  フィルタの順序: 文書全体の下準備 → 各要素の変換
 --
 --  上の要素ごとの関数（CodeBlock・Div など）はグローバルに定義しているが、グローバルの
---  フィルタでは文書全体（Pandoc）が最後に回るので、図を先にまとめて描けない。そこで
---  2 段のフィルタとして返す: 1 段目で文書中の mermaid をまとめて描き（キャッシュに置く）、
---  2 段目で従来どおり要素ごとに変換する（CodeBlock はキャッシュを使うだけになる）。
+--  フィルタでは文書全体（Pandoc）が最後に回るので、文書全体を先に見られない。そこで
+--  段を分けて返す: 1 段目で相互参照の設定と採番する表を集め、2 段目以降で要素ごとに変換する。
 --  2 段目は、定義されたグローバル関数を要素名で集めて作る（関数を足したときに書き漏らさない）。
 -- ============================================================
 local function prepare(doc)
-  local ddq = doc.meta.ddq or {}
-  plantuml_server = ddq['plantuml-server'] and pandoc.utils.stringify(ddq['plantuml-server'])
   crossref_options = doc.meta.crossref or pandoc.MetaMap({})
   if IS_HTML then
     -- These three categories use DDQ's decimal sequence. The HTML
@@ -1445,7 +1109,6 @@ local function prepare(doc)
     end
     doc.meta.crossref = crossref_options
   end
-  local codes = {}
   doc:walk({
     Div = function(el)
       if IS_TYPST and (el.classes:includes('tbl') or el.classes:includes('ipo')) then
@@ -1455,11 +1118,7 @@ local function prepare(doc)
         end
       end
     end,
-    CodeBlock = function(el)
-      if WANT_SVG and el.classes:includes('mermaid') then codes[#codes + 1] = el.text end
-    end,
   })
-  if WANT_SVG then prerender_mermaid(codes) end
   return doc
 end
 

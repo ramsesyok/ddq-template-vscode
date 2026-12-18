@@ -6,6 +6,12 @@ ddq CLI を使わない Marketplace 向けの拡張（`ramsesyok.ddq-template-vs
 旧リポジトリ ddq-template 4.0.0-beta3 の拡張とテンプレートから始める。
 
 - 版の付け方を Marketplace に合わせ、数字 3 つの `major.minor.patch` にした（0.1.0 から。テンプレートの版も同じ値）
+- **PlantUML をやめた。** ` ```plantuml ` のフェンスは図にならず、コードブロックとして出る。mermaid に書き換えるか、
+  描いた SVG を `diagrams/` に置いて画像として貼る。`_quarto.yml` の `ddq.plantuml-server` と `plantuml-config.puml` は使わない
+- フィルタ（`design-doc.lua`）は mermaid を描かなくなった。PDF・配布 HTML では、拡張が描いたキャッシュ
+  `diagrams/mmd-<キー>.svg` を読むだけで、無ければ拡張の「PDF を作成」「HTML を作成」を案内して止まる。キャッシュと描いた環境の
+  照合（`ddq identity`）・`DDQ_BIN`・`DDQ_MERMAID_ENGINE`・`DDQ_DIAGRAM_CACHE` は使わない。キャッシュのキーは変わらない。
+  プレビュー（`quarto preview`）の描き方は変わらない
 
 以下は旧リポジトリ（`ramsesyok.ddq-template`）の変更履歴。
 

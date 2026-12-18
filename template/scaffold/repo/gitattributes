@@ -9,7 +9,6 @@
 *.css text eol=lf
 *.json text eol=lf
 _extension.yml text eol=lf
-*.puml text eol=lf
 *.typ text eol=lf
 *.sh text eol=lf
 *.bat text eol=crlf

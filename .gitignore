@@ -1,0 +1,17 @@
+# 注意: .gitignore ではインライン（行末）コメント不可。コメントは必ず行頭に置く。
+
+# ==== 拡張のビルド・試験 ====
+node_modules/
+out/
+.vscode-test/
+*.vsix
+bin/
+
+# ==== Quarto の生成物（examples/ の執筆フォルダ） ====
+_book/
+.quarto/
+design-doc.pdf
+index.typ
+/examples/*/_extensions/ddq/
+/examples/*/diagrams/mmd-*
+/examples/*/diagrams/puml-*

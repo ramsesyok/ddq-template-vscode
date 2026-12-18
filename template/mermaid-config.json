@@ -1,0 +1,9 @@
+{
+  "theme": "neutral",
+  "htmlLabels": false,
+  "flowchart": { "htmlLabels": false },
+  "class": { "htmlLabels": false },
+  "themeVariables": {
+    "fontFamily": "Meiryo UI, Yu Gothic, MS PGothic, sans-serif"
+  }
+}

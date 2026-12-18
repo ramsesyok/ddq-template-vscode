@@ -22,6 +22,7 @@
 | `src/build.ts` `src/folders.ts` `src/quarto.ts` `src/ddq/{locate,lock,version}.ts` | 発行（pdf / html / diagrams）・版不一致の案内と update・執筆フォルダの決定・ステータスバー |
 | `src/ddq/launch.ts` `src/ddq/run.ts` | ddq の起動口（設定の読み取り・起動する ddq の決定・「DDQ」出力チャネル・進捗通知・終了時の後始末）と、子プロセスの起動。発行・作成・追加・改訂が共有する |
 | `src/ddq/contract.ts` | ddq が返す JSON（`tag list` / `rev next`）の形の検査。期待値は `../../cli/tests/fixtures/contract/` |
+| `src/mermaid/` | mermaid の図を Webview で SVG にし、キャッシュ `diagrams/mmd-<キー>.svg` に書く。原稿からの図の取り出しとキーはフィルタと同じ規則（契約 `tests/fixtures/contract/diagrams.json`） |
 | `src/webviewHtml.ts` | Webview の HTML（CSP・nonce・バンドルの URI）と、読ませてよい資産の範囲（`localResourceRoots`）。表エディタとラベル一覧・改訂履歴が共有する |
 | `src/activateRevision.ts` `src/ddq/` `src/tagging/` `src/revision/` `src/revisionWebview/` | ラベル一覧・改訂履歴 |
 | `src/tableEditor/` | 表エディタ（旧 ddq-table-editor の `src/` をそのまま移したもの） |

@@ -69,6 +69,21 @@ VSCode を起動して、一覧が開くこと・書き戻しが当たること�
   差し替えでは改訂履歴・発行・作成・追加の確認を飛ばします。CI はこのリポジトリに ddq が無いので
   差し替えで回します（`DDQ_HOST_REAL=1` にすると「実物が無ければ失敗」になります）
 
+## mermaid の描画
+
+発行のときの mermaid は、拡張が VSCode の Webview で SVG にしてキャッシュ `diagrams/mmd-<キー>.svg` に書き、
+フィルタ（`design-doc.lua`）はそれを読むだけです（`src/mermaid/`。設計は docs/pure-extension-study.md §5）。
+
+- 図の取り出しとキーは `src/mermaid/plan.test.ts` が契約 `tests/fixtures/contract/diagrams.json` で確かめます
+- Webview で描けることは `npm run test:host` が見ます
+- 旧 CLI（Edge）で描いた golden との比べ合わせと、手元の執筆フォルダの図を描くのは `tests/host/mermaid.mjs` です
+  （`npm run build:ext` のあとに実行。CI では回しません。一致の数が端末のフォントで変わるため）
+
+```bash
+node tests/host/mermaid.mjs              # golden（tests/fixtures/mermaid-golden）と幾何を比べる
+node tests/host/mermaid.mjs examples/docs # 執筆フォルダの図を描く（そのあと quarto render --to ddq-typst で PDF にできる）
+```
+
 ## pandoc 連携テスト
 
 `src/tableEditor/formats/pandoc.test.ts` はグリッド表の記法が pandoc の解釈と一致するかを

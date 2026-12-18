@@ -106,7 +106,7 @@ VSCode 拡張（Marketplace）
 
 ### 5.4 試作の結果（2026-12-19）
 
-`cli/tests/golden/` の 22 図を、同じ端末・同じ `mermaid.min.js`・同じ設定で、Edge 経路（`ddq mermaid`）と Webview 経路（VSCode 1.150.0）で描き、`cli/tests/golden.rs` と同じ方法（`d` 属性を除いた数値列）で比べた。試作は `extensions/ddq-template/src/poc/webviewMermaid.ts` と `tests/host/poc-mermaid.mjs`。
+`cli/tests/golden/` の 22 図を、同じ端末・同じ `mermaid.min.js`・同じ設定で、Edge 経路（`ddq mermaid`）と Webview 経路（VSCode 1.150.0）で描き、`cli/tests/golden.rs` と同じ方法（`d` 属性を除いた数値列）で比べた。試作は `extensions/ddq-template/src/poc/webviewMermaid.ts` と `tests/host/poc-mermaid.mjs`（§11 の手順 2 で `src/mermaid/` と `tests/host/mermaid.mjs` に置き換えた。本実装でも 19/22 で同じ）。
 
 | 項目 | Edge 経路 | Webview（横に開く） | Webview（裏のタブ） |
 |---|---|---|---|
@@ -241,7 +241,7 @@ Typst ではモジュールも値なので `design-doc.with(style: style)` で�
 ## 11. 実装ステップ（案）
 
 1. フィルタの mermaid をキャッシュ読みだけにし、PlantUML を消す（§5.3）… **済**（2026-12-19。`release-guide.typ` と利用マニュアルの PlantUML の記述は 6 で直す）
-2. 拡張に Webview の描画を入れ、キーを `diagrams.json` の契約で試験する（§5.2）
+2. 拡張に Webview の描画を入れ、キーを `diagrams.json` の契約で試験する（§5.2）… **済**（2026-12-19。`src/mermaid/`。発行への組み込みは 3）
 3. 拡張に作成・機構の更新・発行を入れ、CLI の呼び出しを外す（§4・§7）
 4. 改訂履歴・ラベル付けを外す
 5. ページ様式を切り出し、会社様式を別に置く（§6）

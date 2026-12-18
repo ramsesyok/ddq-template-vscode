@@ -34,7 +34,9 @@ ID は `ddqTemplate.*` に統一する（コマンド・設定・viewType）。�
 - **通信しない。** 完全オフライン・エアギャップ環境で動くこと。`npm run check:offline` が成果物を
   検査する。Webview の CSP は `default-src 'none'`（`connect-src` を書かない）。CDN の JS / CSS /
   フォント / 画像を使わず、フロントエンド資産はすべて拡張に同梱する
-- `package.json` の `version` は `../../template/VERSION` と同じ値にする（`ddq-release` が照合する）
+- `package.json` の `version` は `template/VERSION` と同じ値にし、数字 3 つの `major.minor.patch` にする
+  （Marketplace は `-beta3` のような接尾辞を受け付けない。プレリリースは minor を奇数にして `--pre-release` で出す）。
+  `src/version.test.ts` が照合する。詳しくは DEVELOPMENT.md の「版」
 - 画面の配色は VSCode のテーマ変数（`--vscode-*`）だけを使う
 - Webview は画面ごとに別の IIFE（`vite build --mode revision` / `--mode tableEditor`）で、
   出力は `out/webview/<画面>/assets/main.{js,css}`

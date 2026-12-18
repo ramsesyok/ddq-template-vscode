@@ -101,9 +101,16 @@ VSCode を起動して、一覧が開くこと・書き戻しが当たること�
 `../../.github/workflows/extension.yml` で GitHub Actions が動きます
 （`extensions/` 配下の push / pull request、手動実行）。
 
-版はテンプレートの版（`../../template/VERSION`）と揃えます。`ddq-release` が照合し、
-違っていれば止まります。テンプレートの版を上げたら `npm version <版> --no-git-tag-version`
-でここも上げてください。
+## 版
+
+- 拡張の版（`package.json`）とテンプレートの版（`template/VERSION`）は**同じ値**にします。テンプレートの版は
+  執筆フォルダの `_extensions/ddq/_extension.yml` と図のキャッシュのキーに入り、拡張はこれと自分の版を比べます
+- 形は数字 3 つの `major.minor.patch` だけです（Marketplace は `4.0.0-beta3` のような接尾辞を受け付けません）。
+  0.1.0 から始め、1.0.0 を最初の正式版にします
+- プレリリースは `vsce publish --pre-release` で出し、minor を奇数にします（例: 0.1.x・0.3.x がプレリリース、
+  0.2.0・1.0.0 が正式。VSCode の推奨）。Marketplace は同じ版を 2 度公開できないので、出し直すときは patch を上げます
+- 上げるときは `npm version <版> --no-git-tag-version` と `template/VERSION` を一緒に直します。`src/version.test.ts` が
+  形と一致（`package-lock.json` を含む）を照合します
 
 ## アイコン
 

@@ -1,5 +1,14 @@
 # 変更履歴
 
+## 0.1.0（未公開）
+
+ddq CLI を使わない Marketplace 向けの拡張（`ramsesyok.ddq-template-vscode`）として作り直す最初の版。
+旧リポジトリ ddq-template 4.0.0-beta3 の拡張とテンプレートから始める。
+
+- 版の付け方を Marketplace に合わせ、数字 3 つの `major.minor.patch` にした（0.1.0 から。テンプレートの版も同じ値）
+
+以下は旧リポジトリ（`ramsesyok.ddq-template`）の変更履歴。
+
 ## 3.1.0（2026-11-23）
 
 3.1 系の正式版です。3.0.0 から移る場合は、下の 3.1.0-pre1 の変更もあわせて読んでください。pre1 からの変更は次のとおりです。

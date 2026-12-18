@@ -1,0 +1,128 @@
+# 拡張の CI。手元の `npm run verify`（型検査・テスト・ビルド・オフライン検査・脆弱性検査）と
+# `npm run test:host` を、Linux / Windows で回し、最後に VSIX を作る。
+# 版の照合（package.json = template/VERSION、major.minor.patch の形）は単体テストの
+# src/version.test.ts が行う。
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# 同じブランチへ続けて push したら古い実行は打ち切る
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: テスト (${{ matrix.os }} / Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: ['22', '24']
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      # グリッド表の記法は pandoc の解釈に強く依存するため、
+      # src/tableEditor/formats/pandoc.test.ts を本物の pandoc に対して実行する。
+      - name: pandoc を入れる (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y pandoc
+
+      - name: pandoc の版を確認
+        if: runner.os == 'Linux'
+        run: pandoc --version
+
+      - run: npm ci
+
+      - name: 型検査
+        run: npm run typecheck
+
+      # Linux では pandoc を入れたので、スキップされたら失敗させる
+      # （検査が黙って素通りするのを防ぐ）
+      - name: 単体テスト
+        run: npm test
+        env:
+          REQUIRE_PANDOC: ${{ runner.os == 'Linux' && '1' || '' }}
+
+      - name: ビルド
+        run: npm run build
+
+      - name: オフライン検査（実行時に通信しないこと）
+        run: npm run check:offline
+
+  # 実拡張ホスト（本物の VSCode）での検証。ランナーには VSCode が無いので
+  # @vscode/test-electron がテスト用の VSCode を取得する（配布物には入らない devDependency）。
+  # ddq は使わない構成へ移る途中なので、実物の出力を採った golden を返す差し替え（tests/host/fake-ddq.mjs）
+  # で回す。差し替えでは改訂履歴と発行を飛ばす（ログに `--` 行で出る）。
+  # Windows の差し替えは rustc で小さな exe を作る（ランナーに Rust が入っている）。
+  host:
+    name: 実拡張ホスト
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: 検証用の VSCode をキャッシュ
+        uses: actions/cache@v5
+        with:
+          path: .vscode-test
+          key: vscode-test-${{ runner.os }}
+      - run: npm run test:host
+
+  audit:
+    name: 脆弱性検査
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+
+      # 利用者へ配布されるもの（Webview にバンドルする React 一式と本番依存）は必ず 0 件であること。
+      # React 一式は devDependencies なので --omit=dev では検査されない（scripts/check-audit.mjs が
+      # Webview をビルドしてバンドルに入るパッケージを数え、ライセンス表示の一覧とも照合する）
+      - name: 配布物に入る依存の脆弱性（0 件必須）
+        run: npm run check:audit
+
+      # 開発用だけの依存は情報として出すだけで、CI は落とさない
+      - name: 開発依存の脆弱性（参考）
+        run: npm audit || true
+
+  package:
+    name: VSIX の生成
+    runs-on: ubuntu-latest
+    needs: [test, host, audit]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: パッケージ
+        run: npm run package
+      - name: 成果物を保存
+        uses: actions/upload-artifact@v6
+        with:
+          name: ddq-template-vscode-vsix
+          path: '*.vsix'
+          if-no-files-found: error

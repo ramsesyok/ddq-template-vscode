@@ -42,7 +42,7 @@ ID は `ddqTemplate.*` に統一する（コマンド・設定・viewType）。�
   出力は `out/webview/<画面>/assets/main.{js,css}`
 - `.gitignore` はリポジトリのルートにある（ルートの `/*/.gitignore` 規則でここの `.gitignore` は
   無視される）。`node_modules/` `out/` `*.vsix` はそこで除外済み
-- CI は `../../.github/workflows/extension.yml`
+- CI は `.github/workflows/ci.yml`
 - **ddq の終了コード 3 は「執筆フォルダの機構が ddq と一致しない」**（`cli/src/commands/setup.rs` の
   `TEMPLATE_MISMATCH_EXIT_CODE`）。拡張はこれで update の案内を出すので、どちらかを変えるときは両方を直す
 - ddq は `src/ddq/locate.ts` の解決順（設定 → 同梱 → PATH）でだけ決める。直接 `'ddq'` を起動しない
@@ -163,8 +163,8 @@ npm run test:host   # 実拡張ホストで一覧・書き戻し・Undo・改訂
 init → html を通して確かめる（CI では release-candidate.yml の verify-vsix が、配る VSIX そのもので。main への push と手動実行）。
 
 `test:host` の VSCode は「インストール済み → 無ければ `@vscode/test-electron` で取得」、
-ddq は「ビルド済み → 無ければ golden を返す差し替え」の順に決まる（CI は ddq をビルドし、
-`DDQ_HOST_REAL=1` で差し替えを禁じる）。どちらも開発時だけの
+ddq は「ビルド済み → 無ければ golden を返す差し替え」の順に決まる（このリポジトリの CI は ddq を
+持たないので差し替えで回す）。どちらも開発時だけの
 話で、配布物（VSIX）には入らない。golden を採り直すときは DEVELOPMENT.md を参照。
 
 UI 以外のロジックにユニットテストを書く。純粋な TypeScript 関数を Webview の外で

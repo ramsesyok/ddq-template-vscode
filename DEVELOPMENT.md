@@ -66,8 +66,8 @@ VSCode を起動して、一覧が開くこと・書き戻しが当たること�
   **配布物には一切入りません**）
 - **ddq**: `../../cli/target/release/` にあればそれを、無ければ `tests/host/fake-ddq.mjs`
   （実物の出力を採取した golden を返す差し替え）を使います。引数や `DDQ_BIN` でも渡せます。
-  差し替えでは改訂履歴・発行・作成・追加の確認を飛ばします。CI は同じコミットの ddq をビルドし、
-  `DDQ_HOST_REAL=1` で「実物が無ければ失敗」にして回します
+  差し替えでは改訂履歴・発行・作成・追加の確認を飛ばします。CI はこのリポジトリに ddq が無いので
+  差し替えで回します（`DDQ_HOST_REAL=1` にすると「実物が無ければ失敗」になります）
 
 ## pandoc 連携テスト
 
@@ -98,8 +98,17 @@ VSCode を起動して、一覧が開くこと・書き戻しが当たること�
 
 ## CI
 
-`../../.github/workflows/extension.yml` で GitHub Actions が動きます
-（`extensions/` 配下の push / pull request、手動実行）。
+`.github/workflows/ci.yml` で GitHub Actions が動きます（main への push、pull request、手動実行）。
+
+| ジョブ | 内容 |
+|---|---|
+| テスト | Linux / Windows × Node 22 / 24 で型検査・単体テスト・ビルド・`check:offline`。Linux では pandoc を入れ、`REQUIRE_PANDOC=1` で pandoc 連携テストのスキップを禁じる |
+| 実拡張ホスト | Windows で `npm run test:host`。ddq は差し替え（golden）で、改訂履歴・発行の確認は飛ぶ |
+| 脆弱性検査 | `check:audit`（配布物に入る依存は 0 件必須）と、参考の `npm audit` |
+| VSIX の生成 | 上の 3 つが通ったら `npm run package` し、VSIX を成果物として保存する（ddq.exe なし） |
+
+旧リポジトリの CI にあった ddq のビルド（`DDQ_HOST_REAL=1`）・同梱版の確認（`test:smoke`）・配布候補の作成は
+入れていません（ddq を外す方針のため）。
 
 ## 版
 

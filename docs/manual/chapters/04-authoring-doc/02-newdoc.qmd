@@ -147,8 +147,8 @@ ddq:
 :::
 
 本文の書き方・目次・章番号・図表番号・表の組み方はページ様式に関係なく同じである。
-様式を差し替えても原稿を書き直す必要はない。様式のファイルの作り方は @sec-page-style-make と、
-既定の様式 `_extensions/ddq/page-style-plain.typ` の先頭の説明にある。
+様式を差し替えても原稿を書き直す必要はない。様式のファイルの作り方は @sec-page-style-make と既定の様式 `_extensions/ddq/page-style-plain.typ` の
+先頭の説明に、外枠の書き換え方は @sec-page-style-frame にある。
 
 ::: {.callout-note}
 `spec`（スペック様式の表題欄）と `company-ja` / `company-en`（社名のフッター）は、

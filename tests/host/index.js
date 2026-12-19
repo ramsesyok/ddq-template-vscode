@@ -123,13 +123,21 @@ async function run() {
 
     await mermaid();
 
-    // 4) 改訂履歴の編集画面（Custom Editor）。実物の ddq が要るので、差し替えのときは飛ばす
+    // 4) 作成・追加（拡張だけで行う。Quarto も ddq も要らない）
+    await init();
+
+    // 5) 発行。Quarto が要るので、無ければ飛ばす
+    if (hasQuarto()) {
+        await build(docs);
+    } else {
+        log.push('--   発行（pdf / html / diagrams）は Quarto が要るので飛ばした');
+    }
+
+    // 6) 改訂履歴の編集画面（Custom Editor）。実物の ddq が要るので、差し替えのときは飛ばす
     if (process.env.DDQ_IS_REAL === '1') {
         await revisionEditor(docs, ddq);
-        await build(docs);
-        await init();
     } else {
-        log.push('--   改訂履歴の編集画面と発行（pdf / html / diagrams）は実物の ddq が要るので飛ばした');
+        log.push('--   改訂履歴の編集画面は実物の ddq が要るので飛ばした');
     }
 
     fs.writeFileSync(path.join(process.env.HOST_OUT, 'host-result.txt'), log.join('\n'), 'utf8');
@@ -423,21 +431,30 @@ async function revisionEditor(docs, ddq) {
     say('箇所を押すと本文がその行で開く');
 }
 
+function hasQuarto() {
+    try {
+        execFileSync('quarto', ['--version'], { encoding: 'utf8', windowsHide: true });
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 /**
- * 発行（ddq-template-study.md §3）。通知のボタンは押せないので内部コマンドで同じ処理を通す。
- *   1. 機構ファイルの無い執筆フォルダの html は、ddq が終了コード 3 で止まり「mismatch」になる
- *   2. update が通り、そのあと diagrams / html が通る
+ * 発行（docs/pure-extension-study.md §4）。通知のボタンは押せないので内部コマンドで同じ処理を通す。
+ *   1. 機構の無い執筆フォルダの html は、更新を聞く場面で止まり「mismatch」になる
+ *   2. 機構を更新すると置かれ、そのあと html（図を Webview で描いて quarto render）が通る
  *   3. 同じ執筆フォルダの 2 本目は受け付けない
  */
 async function build(docs) {
     const run = (kind) => vscode.commands.executeCommand('ddqTemplate.internal.build', kind, docs);
 
     assert.strictEqual(await run('html'), 'mismatch', '機構の無いフォルダの html が mismatch にならない');
-    say('機構の不一致（ddq の終了コード 3）を見分ける');
+    say('機構の無い執筆フォルダでは発行せずに止まる');
 
-    assert.strictEqual(await run('update'), 'ok', 'ddq update が通らない');
-    assert.ok(fs.existsSync(path.join(docs, '_extensions/ddq/design-doc.lua')), 'update で機構ファイルが置かれていない');
-    say('ddq update で機構ファイルが置かれる');
+    assert.strictEqual(await run('update'), 'ok', '機構の更新が通らない');
+    assert.ok(fs.existsSync(path.join(docs, '_extensions/ddq/design-doc.lua')), '更新で機構ファイルが置かれていない');
+    say('機構を更新すると機構ファイルが置かれる');
 
     const first = run('html');
     const second = await run('diagrams');
@@ -445,7 +462,7 @@ async function build(docs) {
     const html = await first;
     assert.strictEqual(html, 'ok', `html が通らない: ${html}`);
     assert.ok(fs.existsSync(path.join(docs, '_book', 'index.html')), '_book/index.html ができていない');
-    say('html が通り、実行中の同じ執筆フォルダの 2 本目は受け付けない');
+    say('html が通り（図を描いて quarto render）、実行中の同じ執筆フォルダの 2 本目は受け付けない');
 
     // PDF は右クリックと同じコマンドで、章のフォルダから執筆フォルダを決めて作る
     // （完了の通知のボタンは押せないので、通知は出たまま残る。ボタンの先は dialogs.test.ts）
@@ -457,15 +474,18 @@ async function build(docs) {
     assert.ok(fs.readFileSync(pdf).subarray(0, 5).toString() === '%PDF-', 'design-doc.pdf ができていない');
     say('pdf が通る（章のフォルダの右クリックと同じコマンドで、執筆フォルダの design-doc.pdf ができる）');
 
-    // ddq diagrams は diagrams/ が無いと失敗する（図が無いだけなら警告で通る）
+    // 図を変換: diagrams/ に置いた .mmd を同じ名前の .svg にする
     fs.mkdirSync(path.join(docs, 'diagrams'), { recursive: true });
+    fs.writeFileSync(path.join(docs, 'diagrams', 'static-flow.mmd'), 'flowchart LR\n  A --> B\n');
     assert.strictEqual(await run('diagrams'), 'ok', '終わったあとの diagrams が通らない');
-    say('終われば次を受け付ける（diagrams）');
+    const svg = fs.readFileSync(path.join(docs, 'diagrams', 'static-flow.svg'), 'utf8');
+    assert.match(svg, /^<!-- ddq .* engine=webview /, '図を変換の SVG に見出しが無い');
+    say('終われば次を受け付ける（図を変換で diagrams/*.mmd が .svg になる）');
 }
 
 /**
- * 執筆フォルダの名前。ddq は Windows の ANSI コードページで表せない名前を拒否するので、
- * 実行環境のコードページで表せる非 ASCII の名前を選ぶ（cli/tests/e2e.rs の non_ascii_layout と同じ考え方）。
+ * 執筆フォルダの名前。Windows 版 Quarto は ANSI コードページで表せない名前を扱えないので、
+ * 実行環境のコードページで表せる非 ASCII の名前を選ぶ。
  * 手元（CP932）は日本語、CI の runner（en-US、CP1252）は「Übung」、それ以外は ASCII。
  */
 function writingFolderName() {
@@ -486,7 +506,7 @@ function writingFolderName() {
 
 /**
  * 設計書リポジトリの作成（ddq-template-study.md §5）。ダイアログは通せないので、
- * 名前を決めたあとの作成処理（ddq init）を内部コマンドで通す。執筆フォルダ名は非 ASCII にする。
+ * 名前を決めたあとの作成処理を内部コマンドで通す。執筆フォルダ名は非 ASCII にする。
  */
 async function init() {
     const repo = path.join(process.env.HOST_OUT, 'new-repo');
@@ -502,17 +522,17 @@ async function init() {
     );
     say(`設計書リポジトリを作れる（執筆フォルダ名「${name}」、.vscode/extensions.json に quarto.quarto）`);
 
-    // 2 つ目の文書（ddq add）。名前を決めたあとの追加処理を内部コマンドで通す
+    // 2 つ目の文書。名前を決めたあとの追加処理を内部コマンドで通す
     const second = path.join(repo, `${name}2`);
     const added = await vscode.commands.executeCommand('ddqTemplate.internal.add', second);
     assert.strictEqual(added, 'ok', `add が通らない: ${added}`);
     for (const f of ['_quarto.yml', '_extensions/ddq/_extension.yml', '_extensions/ddq/design-doc.lua']) {
         assert.ok(fs.existsSync(path.join(second, f)), `${name}2/${f} が無い`);
     }
-    // 既存の文書には足さない（ddq add が拒否する）
+    // 既存の文書には足さない
     const again = await vscode.commands.executeCommand('ddqTemplate.internal.add', second);
     assert.strictEqual(again, 'failed', `既存の文書に足せてしまう: ${again}`);
-    say('執筆フォルダを追加できる（ddq add。既存の文書には足さない）');
+    say('執筆フォルダを追加できる（既存の文書には足さない）');
 }
 
 module.exports.run = () =>

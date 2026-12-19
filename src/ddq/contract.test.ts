@@ -7,12 +7,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-// build.ts の結果行の読み取りだけを使う（VSCode API には触れない）
-vi.mock('vscode', () => ({}));
-
-import { htmlIndexOf, isResultLine, warningOf } from '../build';
 import { NO_ORIGINAL, characterOffset, checkRows, lacksOriginal, sortForApply, staleReason } from '../tagging/labels';
 import { ContractError, parseRevNext, parseTagList } from './contract';
 import type { TagList } from './types';
@@ -163,30 +159,7 @@ describe('rev next --json', () => {
     });
 });
 
-describe('結果行と終了コード', () => {
-    const expand = (s: string, folder: string, sep: string) =>
-        s.split('{{FOLDER}}').join(folder).split('{{SEP}}').join(sep);
-
-    it.each([
-        ['Windows', 'C:\\work\\受注 設計\\docs', '\\'],
-        ['Unix', '/home/a/受注 設計/docs', '/']
-    ])('ddq html の結果行から index.html を拾う（%s）', (_os, folder, sep) => {
-        const line = expand(cli.stdout.html, folder, sep);
-        expect(htmlIndexOf(`[quarto の進捗]\n${line}\n`)).toBe(`${folder}${sep}_book${sep}index.html`);
-    });
-
-    it('ddq diagrams の「図が無い」警告を拾う', () => {
-        const line = expand(cli.stdout.diagramsEmpty, 'C:\\w\\docs', '\\');
-        expect(warningOf(`${line}\n`)).toBe('C:\\w\\docs\\diagrams に .mmd / .puml がありません');
-    });
-
-    it('結果行（OK -> / OK: / 警告:）は手元に残す行として選ばれる', () => {
-        for (const key of ['pdf', 'html', 'diagramsEmpty']) {
-            expect(isResultLine(expand(cli.stdout[key], 'C:\\w\\docs', '\\')), key).toBe(true);
-        }
-        expect(isResultLine('[quarto] 進捗')).toBe(false);
-    });
-
+describe('終了コード', () => {
     it('機構の不一致の終了コードは ddq と同じ', () => {
         expect(TEMPLATE_MISMATCH_EXIT_CODE).toBe(cli.exit.templateMismatch);
     });

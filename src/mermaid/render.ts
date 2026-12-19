@@ -43,12 +43,8 @@ function vendorDir(extensionUri: vscode.Uri): vscode.Uri {
     return vscode.Uri.joinPath(extensionUri, 'template', 'vendor');
 }
 
-/** 執筆フォルダの mermaid を、いまの環境で描いたキャッシュが無いものだけ描く */
-export async function renderMermaid(
-    folder: string,
-    extensionUri: vscode.Uri,
-    options: RenderOptions = {}
-): Promise<MermaidResult> {
+/** 描画の準備（版・設定）。キャッシュの照合と描画の両方が使う */
+function prepare(folder: string, extensionUri: vscode.Uri) {
     const vendor = vendorDir(extensionUri);
     const mermaidJs = vscode.Uri.joinPath(vendor, 'mermaid.min.js');
     const ext = path.join(folder, '_extensions', 'ddq');
@@ -57,61 +53,133 @@ export async function renderMermaid(
         mermaid: mermaidJsVersion(readHead(mermaidJs.fsPath)),
         vscode: vscode.version
     });
-    const plan = planMermaid(folder, header);
-    const result: MermaidResult = {
-        total: plan.jobs.length,
-        fresh: plan.jobs.length - plan.stale.length,
-        rendered: [],
-        failed: [],
-        cancelled: false
-    };
-    if (plan.stale.length === 0) return result;
-
     // 描く設定は執筆フォルダの mermaid-config.json（フィルタがキーとプレビューに使うのと同じもの）。
     // 無ければ拡張に同梱した既定（htmlLabels: false など。PDF で文字が消えないように）
-    const configText =
+    const configText = () =>
         readOr(path.join(ext, 'mermaid-config.json')) ??
         readOr(vscode.Uri.joinPath(extensionUri, 'template', 'mermaid-config.json').fsPath) ??
         '{}';
-    let config: unknown;
+    return { vendor, mermaidJs, header, configText };
+}
+
+function parseConfig(text: string): unknown {
     try {
-        config = JSON.parse(configText);
+        return JSON.parse(text);
     } catch (e) {
         throw new Error(`mermaid-config.json を解釈できません: ${e instanceof Error ? e.message : String(e)}`);
     }
+}
 
+type Item = { source: string; out: string };
+
+/**
+ * Webview を 1 枚開いて `items` を順に描き、`header` を付けて書く。描けなかった図の古い出力は消す。
+ * 返すのは描けた図・描けなかった図の番号（items の添字）と、取り消したか
+ */
+async function drawAll(
+    extensionUri: vscode.Uri,
+    prepared: ReturnType<typeof prepare>,
+    items: Item[],
+    options: RenderOptions
+): Promise<{ ok: number[]; failed: { index: number; error: string }[]; cancelled: boolean }> {
+    const result = { ok: [] as number[], failed: [] as { index: number; error: string }[], cancelled: false };
+    if (items.length === 0) return result;
+    const config = parseConfig(prepared.configText());
     const panel = vscode.window.createWebviewPanel(
         'ddqTemplate.mermaid',
         'DDQ: 図を描いています',
         { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true },
-        { enableScripts: true, localResourceRoots: [vendor] }
+        { enableScripts: true, localResourceRoots: [prepared.vendor] }
     );
     try {
-        const scriptUri = panel.webview.asWebviewUri(mermaidJs);
-        fs.mkdirSync(path.join(folder, 'diagrams'), { recursive: true });
-        for (const [i, job] of plan.stale.entries()) {
+        const scriptUri = panel.webview.asWebviewUri(prepared.mermaidJs);
+        for (const [i, item] of items.entries()) {
             if (options.token?.isCancellationRequested) {
                 result.cancelled = true;
                 break;
             }
             try {
-                const svg = await renderOne(panel, scriptUri, config, job.code, options.token);
-                fs.writeFileSync(job.svg, `${header}\n${svg}`, 'utf8');
-                result.rendered.push(job);
+                const svg = await renderOne(panel, scriptUri, config, item.source, options.token);
+                fs.mkdirSync(path.dirname(item.out), { recursive: true });
+                fs.writeFileSync(item.out, `${prepared.header}\n${svg}`, 'utf8');
+                result.ok.push(i);
             } catch (e) {
                 if (e instanceof CancelledError) {
                     result.cancelled = true;
                     break;
                 }
-                fs.rmSync(job.svg, { force: true });
-                result.failed.push({ job, error: e instanceof Error ? e.message : String(e) });
+                fs.rmSync(item.out, { force: true });
+                result.failed.push({ index: i, error: e instanceof Error ? e.message : String(e) });
             }
-            options.progress?.(i + 1, plan.stale.length);
+            options.progress?.(i + 1, items.length);
         }
     } finally {
         panel.dispose();
     }
     return result;
+}
+
+/** 執筆フォルダの本文の mermaid を、いまの環境で描いたキャッシュが無いものだけ描く */
+export async function renderMermaid(
+    folder: string,
+    extensionUri: vscode.Uri,
+    options: RenderOptions = {}
+): Promise<MermaidResult> {
+    const prepared = prepare(folder, extensionUri);
+    const plan = planMermaid(folder, prepared.header);
+    const drawn = await drawAll(
+        extensionUri,
+        prepared,
+        plan.stale.map((j) => ({ source: j.code, out: j.svg })),
+        options
+    );
+    return {
+        total: plan.jobs.length,
+        fresh: plan.jobs.length - plan.stale.length,
+        rendered: drawn.ok.map((i) => plan.stale[i]),
+        failed: drawn.failed.map((f) => ({ job: plan.stale[f.index], error: f.error })),
+        cancelled: drawn.cancelled
+    };
+}
+
+export type StaticResult = {
+    /** 描いた図（.mmd のパス） */
+    rendered: string[];
+    failed: { input: string; error: string }[];
+    cancelled: boolean;
+    /** 本文の図のキャッシュ（mmd-*）の数。対象外だが、「図があるのに変換されない」と誤解されやすいので数える */
+    caches: number;
+};
+
+/**
+ * 「図を変換」: `diagrams/` に執筆者が置いた `.mmd` を同じ名前の `.svg` にする（毎回描き直す）。
+ * 本文の図のキャッシュ（`mmd-*`）は対象外。`diagrams/` が無ければ undefined
+ */
+export async function renderStaticDiagrams(
+    folder: string,
+    extensionUri: vscode.Uri,
+    options: RenderOptions = {}
+): Promise<StaticResult | undefined> {
+    const diagrams = path.join(folder, 'diagrams');
+    let names: string[];
+    try {
+        names = fs.readdirSync(diagrams).sort();
+    } catch {
+        return undefined;
+    }
+    const caches = names.filter((n) => n.startsWith('mmd-')).length;
+    const inputs = names.filter((n) => !n.startsWith('mmd-') && /\.mmd$/i.test(n)).map((n) => path.join(diagrams, n));
+    const items = inputs.map((input) => ({
+        source: (readOr(input) ?? '').replace(/^\uFEFF/, ''),
+        out: input.replace(/\.mmd$/i, '.svg')
+    }));
+    const drawn = await drawAll(extensionUri, prepare(folder, extensionUri), items, options);
+    return {
+        rendered: drawn.ok.map((i) => inputs[i]),
+        failed: drawn.failed.map((f) => ({ input: inputs[f.index], error: f.error })),
+        cancelled: drawn.cancelled,
+        caches
+    };
 }
 
 class CancelledError extends Error {}

@@ -62,6 +62,8 @@ export type MermaidJob = {
     key: string;
     /** キャッシュの SVG（絶対パス） */
     svg: string;
+    /** 最初に現れた原稿（絶対パス。描けなかったときに場所を示す） */
+    file: string;
 };
 
 export type MermaidPlan = {
@@ -119,7 +121,7 @@ export function planMermaid(folder: string, header: string): MermaidPlan {
             const key = mermaidKey(version, config, code);
             if (seen.has(key)) continue;
             seen.add(key);
-            jobs.push({ code, key, svg: path.join(diagrams, `mmd-${key}.svg`) });
+            jobs.push({ code, key, svg: path.join(diagrams, `mmd-${key}.svg`), file });
         }
     }
     return { jobs, stale: jobs.filter((j) => !isFresh(readOr(j.svg), header)) };

@@ -1,11 +1,11 @@
 /**
- * 設計書リポジトリの新規作成（`ddq init`。docs/ddq-template-study.md §5）。
+ * 設計書リポジトリの新規作成（旧 `ddq init`。docs/ddq-template-study.md §5。作る中身は mechanism.ts）。
  *
  * コマンドは 1 つで、状況により入口を変える。
  *   - フォルダを開いていない     … 親フォルダとリポジトリ名を選ぶ → 作る → そのフォルダを開く
  *   - 空（ほぼ空）のフォルダを開いている … そこに作る → `_quarto.yml` を開く
  *   - 既に設計書リポジトリ       … 作らない（執筆フォルダの追加は「執筆フォルダを追加」= add.ts）
- * 作り終えたら「Git リポジトリとして初期化」を出す（組み込みの `git.init`。ddq は git を扱わない）。
+ * 作り終えたら「Git リポジトリとして初期化」を出す（組み込みの `git.init`）。
  * フォルダを開き直すとウィンドウが読み直されるので、その案内は開き直した先で出す（globalState）。
  */
 
@@ -13,12 +13,12 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 
-import { channel, runWithProgress, settings, showError } from './ddq/launch';
+import { channel, showError, templateDir } from './ddq/launch';
 import { tryLock } from './ddq/lock';
 import { QUARTO_YML, listWritingFolders } from './folders';
-import { envWithQuarto, hasQuarto } from './quarto';
+import { type Placed, checkFolderPath, initRepository } from './mechanism';
 
-/** 「ほぼ空」とみなして、そのまま作ってよい中身（ddq init は既存ファイルを触らない） */
+/** 「ほぼ空」とみなして、そのまま作ってよい中身（作成は既存ファイルを触らない） */
 const NEGLIGIBLE = new Set(['.git', '.vscode', '.gitignore', '.gitattributes', 'readme.md', 'license', 'license.md']);
 
 /** フォルダの中身の名前から、そのまま作ってよいか。 */
@@ -26,7 +26,7 @@ export function isNearlyEmpty(entries: string[]): boolean {
     return entries.every((name) => NEGLIGIBLE.has(name.toLowerCase()));
 }
 
-/** 執筆フォルダ名・リポジトリ名の検査（ddq と同じ規則 + Windows で作れない名前）。null なら可。 */
+/** 執筆フォルダ名・リポジトリ名の検査（区切り文字など + Windows で作れない名前）。null なら可。 */
 export function validateFolderName(name: string): string | null {
     const trimmed = name.trim();
     if (trimmed === '') return '名前を入れてください。';
@@ -167,34 +167,41 @@ async function askWritingFolderName(): Promise<string | undefined> {
 }
 
 /**
- * `ddq init <repo> <執筆フォルダ>` を走らせる。Quarto が無ければ最後の疎通確認
- * （`quarto render`）を省いて作り、その旨を出す（作ること自体は Quarto 無しでできる）。
+ * 設計書リポジトリを作る（リポジトリ直下のファイルと、執筆フォルダの雛形・機構。mechanism.ts）。
+ * 既にあるファイルは上書きしない。Quarto は使わない（PDF / HTML を作るときに要る）。
  */
 export async function createRepository(repo: string, writingFolder: string): Promise<InitOutcome> {
     const release = tryLock(repo);
     if (!release) {
-        void vscode.window.showInformationMessage(`${path.basename(repo)} では ddq を実行中です。`);
+        void vscode.window.showInformationMessage(`${path.basename(repo)} では処理を実行中です。`);
         return 'busy';
     }
     try {
-        const env = envWithQuarto(settings().quartoPath);
-        const quarto = await hasQuarto(env);
-        const args = ['init', repo, writingFolder, ...(quarto ? [] : ['--no-render'])];
-        const result = await runWithProgress(`設計書リポジトリを作成: ${path.basename(repo)}`, args, undefined, env);
-        if (result === 'cancelled') return 'cancelled';
-        if (result.code !== 0) {
-            void showError(result.error ?? `ddq init が失敗しました（終了コード ${result.code}）。`);
+        const target = path.join(repo, writingFolder);
+        const badPath = checkFolderPath(target);
+        if (badPath) {
+            void showError(badPath);
             return 'failed';
         }
-        if (!quarto) {
-            channel().appendLine(
-                'Quarto が見つからないので、作成後の確認（quarto render）を省きました。Quarto を入れてから PDF / HTML を作ってください。'
-            );
-        }
+        const placed = initRepository(repo, writingFolder, templateDir());
+        report(`設計書リポジトリを作成: ${repo}`, placed);
         return 'ok';
+    } catch (e) {
+        const reason = `設計書リポジトリを作れませんでした: ${e instanceof Error ? e.message : String(e)}`;
+        channel().appendLine(reason);
+        void showError(reason);
+        return 'failed';
     } finally {
         release();
     }
+}
+
+/** 置いたファイルを出力チャネルに書く（init / add） */
+export function report(title: string, placed: Placed) {
+    const out = channel();
+    out.appendLine(`\n> ${title}`);
+    for (const p of placed.created) out.appendLine(`  作成: ${p}`);
+    for (const p of placed.skipped) out.appendLine(`  既にあるので残しました: ${p}`);
 }
 
 /** 作り終えた案内: `_quarto.yml` を開き、Git の初期化を勧める。 */

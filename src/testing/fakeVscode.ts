@@ -15,6 +15,7 @@
  */
 
 import * as fs from 'node:fs';
+import * as path from 'node:path';
 
 type Handler = (...args: any[]) => unknown;
 type Call = { method: string; args: unknown[] };
@@ -114,18 +115,23 @@ export const window = {
     },
     async withProgress(
         options: unknown,
-        task: (progress: unknown, token: { onCancellationRequested: (cb: () => void) => typeof disposable }) => unknown
+        task: (
+            progress: unknown,
+            token: { isCancellationRequested: boolean; onCancellationRequested: (cb: () => void) => typeof disposable }
+        ) => unknown
     ) {
         fake.calls.push({ method: 'withProgress', args: [options] });
-        return task(
-            { report() {} },
-            {
-                onCancellationRequested: (cb) => {
-                    fake.cancel = cb;
-                    return disposable;
-                }
+        const token = {
+            isCancellationRequested: false,
+            onCancellationRequested: (cb: () => void) => {
+                fake.cancel = () => {
+                    token.isCancellationRequested = true;
+                    cb();
+                };
+                return disposable;
             }
-        );
+        };
+        return task({ report() {} }, token);
     },
     createOutputChannel: () => ({
         append: (text: string) => (fake.output += text),
@@ -187,6 +193,9 @@ export function extensionContext() {
                 else state.set(key, value);
             }
         },
-        extension: { packageJSON: { version: '0.0.0' } }
+        extension: { packageJSON: { version: '0.0.0' } },
+        // 同梱のテンプレート（template/）はこのリポジトリのものを使う
+        extensionUri: Uri.file(path.resolve(__dirname, '..', '..')),
+        extensionPath: path.resolve(__dirname, '..', '..')
     };
 }

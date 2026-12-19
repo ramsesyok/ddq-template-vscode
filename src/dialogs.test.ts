@@ -5,65 +5,74 @@ import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * 通知・ダイアログの操作（設計書リポジトリの作成・執筆フォルダの追加・発行）。
+ * 通知・ダイアログの操作（設計書リポジトリの作成・執筆フォルダの追加・発行・機構の更新）。
  *
- * 実拡張ホストではダイアログのボタンを押せないので（tests/host は内部コマンドで作成処理だけを通す）、
+ * 実拡張ホストではダイアログのボタンを押せないので（tests/host は内部コマンドで処理だけを通す）、
  * ここで VSCode を差し替え（testing/fakeVscode.ts）、答えを積んで本物のコマンドを最後まで通す。
- * ddq は差し替え（呼ばれた引数を記録し、積んだ結果を返す）。執筆フォルダは一時フォルダに本当に作る。
+ * Quarto と mermaid の描画（Webview）は差し替え（呼ばれた引数を記録し、積んだ結果を返す）。
+ * 執筆フォルダ・機構は一時フォルダに本当に作る（同梱のテンプレートはこのリポジトリの template/）。
  */
 
 vi.mock('vscode', () => import('./testing/fakeVscode'));
 
-const ddq = vi.hoisted(() => ({
-    /** runStreaming に渡った引数（init / add / pdf …） */
-    calls: [] as string[][],
+const quarto = vi.hoisted(() => ({
+    /** runStreaming に渡った引数（render --to …） */
+    calls: [] as { args: string[]; cwd?: string }[],
     /** 順に返す結果（尽きたら成功） */
-    results: [] as { code: number | null; output?: string; error?: string }[],
-    /** 呼ばれたときの副作用（ddq がファイルを作るところ） */
-    onRun: undefined as ((args: string[]) => void) | undefined,
-    quarto: true,
-    /** `ddq --version` の出力。undefined なら起動に失敗する */
-    version: 'ddq 2.4.6' as string | undefined,
+    results: [] as { code: number | null; error?: string }[],
+    /** 呼ばれたときの副作用（成果物と、その一覧を書く） */
+    onRun: undefined as ((args: string[], cwd: string, env: NodeJS.ProcessEnv) => void) | undefined,
+    available: true,
     kill: vi.fn()
+}));
+
+const mermaid = vi.hoisted(() => ({
+    calls: [] as string[],
+    result: undefined as unknown,
+    staticResult: undefined as unknown,
+    staticCalls: [] as string[]
 }));
 
 vi.mock('./ddq/run', async (importOriginal) => ({
     ...(await importOriginal<typeof import('./ddq/run')>()),
-    run: async () => {
-        if (ddq.version === undefined) throw new Error('ddq を起動できません');
-        return ddq.version;
-    },
     runStreaming: async (
         _command: string,
         args: string[],
-        options: {
-            onOutput: (t: string) => void;
-            onSpawn?: (c: { kill: () => void }) => void;
-            keepLine?: (line: string) => boolean;
-        }
+        options: { cwd: string; env: NodeJS.ProcessEnv; onOutput: (t: string) => void; onSpawn?: (c: { kill: () => void }) => void }
     ) => {
-        ddq.calls.push(args);
-        options.onSpawn?.({ kill: ddq.kill });
-        ddq.onRun?.(args);
-        const { output = '', ...result } = ddq.results.shift() ?? { code: 0 };
-        options.onOutput(output);
-        // 本物の runStreaming と同じく、keepLine に合う行だけを結果に残す
-        const lines = output.split('\n').filter((line) => options.keepLine?.(line) ?? false);
-        return { ...result, lines };
+        quarto.calls.push({ args, cwd: options.cwd });
+        options.onSpawn?.({ kill: quarto.kill });
+        quarto.onRun?.(args, options.cwd, options.env);
+        const result = quarto.results.shift() ?? { code: 0 };
+        options.onOutput('[quarto] 進捗\n');
+        return { ...result, lines: [] };
     }
 }));
-vi.mock('./ddq/locate', () => ({ locateDdq: () => ({ command: 'ddq', source: 'path' }) }));
-vi.mock('./quarto', () => ({ envWithQuarto: () => ({}), hasQuarto: async () => ddq.quarto }));
+vi.mock('./mermaid/render', () => ({
+    renderMermaid: async (folder: string) => {
+        mermaid.calls.push(folder);
+        return mermaid.result ?? { total: 2, fresh: 1, rendered: [{}], failed: [], cancelled: false };
+    },
+    renderStaticDiagrams: async (folder: string) => {
+        mermaid.staticCalls.push(folder);
+        return mermaid.staticResult;
+    }
+}));
+vi.mock('./quarto', () => ({ envWithQuarto: () => ({}), hasQuarto: async () => quarto.available }));
 vi.mock('./openFile', () => ({ openWithDefaultApp: vi.fn(async () => undefined) }));
 
 import { activateAdd } from './add';
 import { activateBuild } from './build';
+import { activateLaunch } from './ddq/launch';
 import { tryLock } from './ddq/lock';
 import { activateInit } from './init';
+import { EXTENSION_DIR, bundledVersion, checkMechanism, updateMechanism } from './mechanism';
 import { openWithDefaultApp } from './openFile';
 import { Uri, extensionContext, fake } from './testing/fakeVscode';
 
 const PENDING = 'ddqTemplate.pendingInit';
+const templateDir = path.resolve(__dirname, '..', 'template');
+const version = bundledVersion(templateDir);
 let context: ReturnType<typeof extensionContext>;
 const temps: string[] = [];
 
@@ -78,19 +87,25 @@ function write(file: string, text = '') {
     fs.writeFileSync(file, text);
 }
 
-/** 執筆フォルダ（_quarto.yml と版ファイル）を作り、ワークスペースの検索に載せる */
-function writingFolder(dir: string, version = '2.4.6'): string {
+/** 執筆フォルダ（_quarto.yml と同梱の版の機構）を作り、ワークスペースの検索に載せる */
+function writingFolder(dir: string): string {
     write(path.join(dir, '_quarto.yml'), 'project:\n  type: ddq\n');
-    write(path.join(dir, '_extensions/ddq/_extension.yml'), `version: ${version}\n`);
+    updateMechanism(dir, templateDir);
     fake.found.push(path.join(dir, '_quarto.yml'));
     return dir;
 }
 
-/** ddq init / add が作るもの（_quarto.yml）を、呼ばれたときに作る */
-function ddqCreatesQuartoYml() {
-    ddq.onRun = (args) => {
-        if (args[0] === 'init') write(path.join(args[1], args[2], '_quarto.yml'));
-        if (args[0] === 'add') write(path.join(args[1], '_quarto.yml'));
+function setVersion(dir: string, v: string) {
+    write(path.join(dir, EXTENSION_DIR, '_extension.yml'), `title: DDQ\nversion: "${v}"\n`);
+}
+
+/** Quarto が成果物（_book/ の PDF・HTML）と、その一覧（DDQ_RENDER_OUTPUTS）を書く */
+function quartoWritesOutputs() {
+    quarto.onRun = (args, cwd, env) => {
+        const rel = args[2] === 'ddq-typst' ? '_book/design-doc.pdf' : '_book/index.html';
+        const more = args[2] === 'ddq-typst' ? [] : ['_book/chapters/01/index.html'];
+        write(path.join(cwd, rel), 'built');
+        write(env.DDQ_RENDER_OUTPUTS!, [...more, rel].join('\n') + '\n');
     };
 }
 
@@ -98,16 +113,22 @@ function executed(id: string) {
     return fake.executed.filter((e) => e.id === id).map((e) => e.args);
 }
 
+const hasDoc = (...p: string[]) => fs.existsSync(path.join(...p, '_quarto.yml'));
+
 beforeEach(() => {
     fake.reset();
-    ddq.calls = [];
-    ddq.results = [];
-    ddq.onRun = undefined;
-    ddq.quarto = true;
-    ddq.version = 'ddq 2.4.6';
-    ddq.kill.mockClear();
+    quarto.calls = [];
+    quarto.results = [];
+    quarto.available = true;
+    quarto.kill.mockClear();
+    quartoWritesOutputs();
+    mermaid.calls = [];
+    mermaid.result = undefined;
+    mermaid.staticResult = undefined;
+    mermaid.staticCalls = [];
     vi.mocked(openWithDefaultApp).mockClear();
     context = extensionContext();
+    activateLaunch(context as never);
     activateBuild(context as never);
     activateInit(context as never);
     activateAdd(context as never);
@@ -129,7 +150,9 @@ describe('設計書リポジトリを作成（フォルダを開いていない�
 
         expect(fake.rejected).toEqual([expect.stringMatching(/区切り文字/), expect.stringMatching(/空ではありません/)]);
         const repo = path.join(parent, 'order-design');
-        expect(ddq.calls).toEqual([['init', repo, 'docs']]);
+        expect(hasDoc(repo, 'docs')).toBe(true);
+        expect(checkMechanism(path.join(repo, 'docs'), templateDir).kind).toBe('current');
+        expect(fs.existsSync(path.join(repo, '.gitignore'))).toBe(true);
         const [, writingFolderBox] = fake.shown('showInputBox') as { value?: string }[];
         expect(writingFolderBox.value).toBe('docs');
         expect(executed('vscode.openFolder')).toEqual([[Uri.file(repo), { forceReuseWindow: true }]]);
@@ -146,7 +169,7 @@ describe('設計書リポジトリを作成（フォルダを開いていない�
         if (dialog.length > 0) fake.answer('showOpenDialog', [Uri.file(parent)]);
         fake.answer('showInputBox', ...names);
         expect(await fake.run('ddqTemplate.init')).toBeUndefined();
-        expect(ddq.calls).toEqual([]);
+        expect(fs.readdirSync(parent)).toEqual([]);
         expect(executed('vscode.openFolder')).toEqual([]);
     });
 
@@ -184,11 +207,9 @@ describe('設計書リポジトリを作成（フォルダを開いている）'
         const here = tmp();
         fake.setFolders(here);
         fake.answer('showInputBox', 'docs');
-        ddqCreatesQuartoYml();
-
         expect(await fake.run('ddqTemplate.init')).toBe('ok');
 
-        expect(ddq.calls).toEqual([['init', here, 'docs']]);
+        expect(hasDoc(here, 'docs')).toBe(true);
         expect(fake.shown('showWarningMessage')).toEqual([]);
         expect(fake.shown('showTextDocument')).toEqual([Uri.file(path.join(here, 'docs', '_quarto.yml'))]);
         const created = fake.calls.find((c) => c.method === 'showInformationMessage');
@@ -202,7 +223,6 @@ describe('設計書リポジトリを作成（フォルダを開いている）'
         fs.mkdirSync(path.join(here, '.git'));
         fake.setFolders(here);
         fake.answer('showInputBox', 'docs');
-        ddqCreatesQuartoYml();
         await fake.run('ddqTemplate.init');
         const created = fake.calls.find((c) => c.method === 'showInformationMessage');
         expect(created?.args).toEqual([expect.stringContaining('作りました')]);
@@ -224,7 +244,8 @@ describe('設計書リポジトリを作成（フォルダを開いている）'
             'このフォルダに作る',
             '別の場所に新しく作る'
         ]);
-        expect(ddq.calls).toEqual([['init', here, 'docs']]);
+        expect(hasDoc(here, 'docs')).toBe(true);
+        expect(fs.readFileSync(path.join(here, 'notes.txt'), 'utf8')).toBe('');
     });
 
     it('「別の場所に新しく作る」は親フォルダの選択へ進み、閉じれば何もしない', async () => {
@@ -238,7 +259,7 @@ describe('設計書リポジトリを作成（フォルダを開いている）'
         fake.calls = [];
         expect(await fake.run('ddqTemplate.init')).toBeUndefined(); // 確かめの通知を閉じた
         expect(fake.shown('showOpenDialog')).toEqual([]);
-        expect(ddq.calls).toEqual([]);
+        expect(fs.readdirSync(here)).toEqual(['notes.txt']);
     });
 
     it('既に設計書リポジトリなら作らず、「執筆フォルダを追加」へ案内する', async () => {
@@ -253,7 +274,7 @@ describe('設計書リポジトリを作成（フォルダを開いている）'
         // 追加の入力欄が開く（初期値は docs2）。ここでは閉じる
         const [box] = fake.shown('showInputBox') as { value?: string }[];
         expect(box.value).toBe('docs2');
-        expect(ddq.calls).toEqual([]);
+        expect(hasDoc(here, 'docs2')).toBe(false);
     });
 
     it('複数ルートでは作る場所を先に選び、そのルートの中だけで既存の文書を見る', async () => {
@@ -265,29 +286,25 @@ describe('設計書リポジトリを作成（フォルダを開いている）'
         fake.answer('showInputBox', 'docs');
 
         expect(await fake.run('ddqTemplate.init')).toBe('ok');
-        expect(ddq.calls).toEqual([['init', empty, 'docs']]);
+        expect(hasDoc(empty, 'docs')).toBe(true);
+        expect(hasDoc(withDoc, 'docs', 'docs')).toBe(false);
     });
 
-    it('Quarto が無ければ最後の確認を省いて作り、その旨を出力に書く', async () => {
+    it('作れなければ理由を出し、「出力を表示」で出力を開く', async () => {
         const here = tmp();
         fake.setFolders(here);
-        fake.answer('showInputBox', 'docs');
-        ddq.quarto = false;
-        expect(await fake.run('ddqTemplate.init')).toBe('ok');
-        expect(ddq.calls).toEqual([['init', here, 'docs', '--no-render']]);
-        expect(fake.output).toContain('Quarto が見つからない');
-    });
-
-    it('ddq init が失敗したら理由を出し、「出力を表示」で出力を開く', async () => {
-        const here = tmp();
-        fake.setFolders(here);
+        // 執筆フォルダと同じ名前のファイルがあって、フォルダを作れない（作成の前の確かめはファイルを見るだけ）
+        write(path.join(here, 'docs'));
+        fake.answer('showWarningMessage', 'このフォルダに作る');
         fake.answer('showInputBox', 'docs');
         fake.answer('showErrorMessage', '出力を表示');
-        ddq.results.push({ code: 2, error: 'ここには作れません' });
 
         expect(await fake.run('ddqTemplate.init')).toBe('failed');
 
-        expect(fake.calls.find((c) => c.method === 'showErrorMessage')?.args).toEqual(['ここには作れません', '出力を表示']);
+        expect(fake.calls.find((c) => c.method === 'showErrorMessage')?.args).toEqual([
+            expect.stringContaining('設計書リポジトリを作れませんでした'),
+            '出力を表示'
+        ]);
         await vi.waitFor(() => expect(fake.outputShown).toBe(1));
         expect(fake.shown('showTextDocument')).toEqual([]);
     });
@@ -300,7 +317,6 @@ describe('執筆フォルダを追加', () => {
         fs.mkdirSync(path.join(root, 'docs2'));
         write(path.join(root, 'docs2', '_quarto.yml'));
         fake.answer('showInputBox', 'docs2', 'docs3');
-        ddqCreatesQuartoYml();
 
         expect(await fake.run('ddqTemplate.add', Uri.file(root))).toBe('ok');
 
@@ -308,7 +324,10 @@ describe('執筆フォルダを追加', () => {
         const [box] = fake.shown('showInputBox') as { value?: string }[];
         expect(box.value).toBe('docs3');
         expect(fake.rejected).toEqual([expect.stringMatching(/既に文書/)]);
-        expect(ddq.calls).toEqual([['add', path.join(root, 'docs3')]]);
+        expect(hasDoc(root, 'docs3')).toBe(true);
+        expect(checkMechanism(path.join(root, 'docs3'), templateDir).kind).toBe('current');
+        // リポジトリ直下のファイルは足さない（作成のときだけ）
+        expect(fs.existsSync(path.join(root, '.gitignore'))).toBe(false);
         expect(fake.shown('showTextDocument')).toEqual([Uri.file(path.join(root, 'docs3', '_quarto.yml'))]);
         await vi.waitFor(() =>
             expect(fake.shown('showInformationMessage')).toEqual([expect.stringContaining('docs3 を追加しました')])
@@ -323,7 +342,7 @@ describe('執筆フォルダを追加', () => {
         expect(await fake.run('ddqTemplate.add', Uri.file(root))).toBe('notRepository');
 
         expect(executed('ddqTemplate.init')).toEqual([[]]);
-        expect(ddq.calls).toEqual([]);
+        expect(fs.readdirSync(root)).toEqual([]);
     });
 
     it('フォルダを開いていなければ案内だけ出す', async () => {
@@ -339,217 +358,125 @@ describe('執筆フォルダを追加', () => {
         fake.answer('showQuickPick', { label: 'b', path: b });
         fake.answer('showInputBox', 'docs2');
         expect(await fake.run('ddqTemplate.add')).toBe('ok');
-        expect(ddq.calls).toEqual([['add', path.join(b, 'docs2')]]);
+        expect(hasDoc(b, 'docs2')).toBe(true);
 
-        ddq.calls = [];
         expect(await fake.run('ddqTemplate.add')).toBeUndefined();
-        expect(ddq.calls).toEqual([]);
+        expect(fs.readdirSync(a)).toEqual([]);
     });
 });
 
-describe('発行（PDF / HTML / 図）', () => {
+describe('発行（PDF / HTML）', () => {
     let docs: string;
     beforeEach(() => {
         docs = writingFolder(path.join(tmp(), 'docs'));
     });
+    const renders = () => quarto.calls.map((c) => c.args.join(' '));
 
-    it('章のフォルダの右クリックからでも執筆フォルダの PDF を作り、「PDF を開く」で開く', async () => {
+    it('章のフォルダの右クリックからでも、図を描いてから PDF を組み、design-doc.pdf に取り出して開く', async () => {
         fs.mkdirSync(path.join(docs, 'chapters'));
         fake.answer('showInformationMessage', 'PDF を開く');
 
         expect(await fake.run('ddqTemplate.pdf', Uri.file(path.join(docs, 'chapters')))).toBe('ok');
 
-        expect(ddq.calls).toEqual([['pdf', docs]]);
-        await vi.waitFor(() =>
-            expect(openWithDefaultApp).toHaveBeenCalledWith(path.join(docs, 'design-doc.pdf'))
-        );
+        expect(mermaid.calls).toEqual([docs]);
+        expect(quarto.calls).toEqual([{ args: ['render', '--to', 'ddq-typst'], cwd: docs }]);
+        const pdf = path.join(docs, 'design-doc.pdf');
+        expect(fs.readFileSync(pdf, 'utf8')).toBe('built');
+        await vi.waitFor(() => expect(openWithDefaultApp).toHaveBeenCalledWith(pdf));
         expect(fake.calls.find((c) => c.method === 'showInformationMessage')?.args).toEqual([
             'docs の PDF を作りました。',
             'PDF を開く',
             '出力を表示'
         ]);
+        expect(fake.output).toContain('mermaid の図: 2 個（描いた 1、描き済み 1）');
+        expect(fake.output).toContain(`OK -> ${pdf}`);
+        // 機構が同梱と同じなら版の通知は出さない
+        expect(fake.shown('showWarningMessage')).toEqual([]);
     });
 
-    it('HTML は ddq の出力の index.html を開く（見つからなければ開くボタンを出さない）', async () => {
-        const index = path.join(docs, '_book', 'index.html');
-        ddq.results.push({ code: 0, output: `OK: ${index}（3 ファイル）\n` }, { code: 0, output: '' });
+    it('HTML は MERMAID_SVG=1 で組み、いちばん浅い index.html を開く', async () => {
+        let env: NodeJS.ProcessEnv = {};
+        const writes = quarto.onRun!;
+        quarto.onRun = (args, cwd, e) => {
+            env = e;
+            writes(args, cwd, e);
+        };
         fake.answer('showInformationMessage', 'HTML を開く');
 
         expect(await fake.run('ddqTemplate.html', Uri.file(docs))).toBe('ok');
-        await vi.waitFor(() => expect(openWithDefaultApp).toHaveBeenCalledWith(index));
 
-        fake.calls = [];
-        expect(await fake.run('ddqTemplate.html', Uri.file(docs))).toBe('ok');
-        await vi.waitFor(() =>
-            expect(fake.calls.find((c) => c.method === 'showInformationMessage')?.args).toEqual([
-                'docs の HTML を作りました。',
-                '出力を表示'
-            ])
-        );
+        expect(renders()).toEqual(['render --to ddq-html']);
+        expect(env.MERMAID_SVG).toBe('1');
+        await vi.waitFor(() => expect(openWithDefaultApp).toHaveBeenCalledWith(path.join(docs, '_book', 'index.html')));
     });
 
-    it('図の変換で警告が出たら、終わったとだけ言わずに警告を見せる', async () => {
-        ddq.results.push({ code: 0, output: '警告: 変換する図がありません（diagrams/ が空）\n' });
-        fake.answer('showWarningMessage', '出力を表示');
-
-        expect(await fake.run('ddqTemplate.diagrams', Uri.file(docs))).toBe('ok');
-
-        await vi.waitFor(() => expect(fake.outputShown).toBe(1));
-        expect(fake.shown('showWarningMessage')).toEqual(['docs: 変換する図がありません（diagrams/ が空）']);
-        expect(fake.shown('showInformationMessage')).toEqual([]);
-    });
-
-    it('Quarto が無ければ ddq を走らせず、設定を開ける', async () => {
-        ddq.quarto = false;
-        fake.answer('showErrorMessage', '設定でパスを指定');
-
-        expect(await fake.run('ddqTemplate.pdf', Uri.file(docs))).toBe('no-quarto');
-
-        expect(ddq.calls).toEqual([]);
-        await vi.waitFor(() =>
-            expect(executed('workbench.action.openSettings')).toEqual([['ddqTemplate.quartoPath']])
-        );
-        // 図の変換は Quarto を使わないので走る
-        expect(await fake.run('ddqTemplate.diagrams', Uri.file(docs))).toBe('ok');
-    });
-
-    it('機構が古ければ update を勧め、押せば update してから元のコマンドをやり直す', async () => {
-        fs.writeFileSync(path.join(docs, '_extensions/ddq/_extension.yml'), 'version: 2.0.0\n');
-        ddq.results.push({ code: 3 }, { code: 0 }, { code: 0 });
-        fake.answer('showWarningMessage', 'ddq update を実行');
-
-        expect(await fake.run('ddqTemplate.pdf', Uri.file(docs))).toBe('ok');
-
-        expect(ddq.calls).toEqual([
-            ['pdf', docs],
-            ['update', docs],
-            ['pdf', docs]
-        ]);
-        expect(fake.calls.find((c) => c.method === 'showWarningMessage')?.args).toEqual([
-            expect.stringContaining('テンプレートは 2.0.0、ddq は 2.4.6'),
-            'ddq update を実行',
-            '出力を表示'
-        ]);
-    });
-
-    it('update を押さなければ何もしない', async () => {
-        fs.writeFileSync(path.join(docs, '_extensions/ddq/_extension.yml'), 'version: 2.0.0\n');
-        ddq.results.push({ code: 3 });
-        expect(await fake.run('ddqTemplate.html', Uri.file(docs))).toBe('mismatch');
-        expect(ddq.calls).toEqual([['html', docs]]);
-    });
-
-    it('同じ版で一致しないときは、手で直された可能性を言う', async () => {
-        ddq.results.push({ code: 3 });
-        expect(await fake.run('ddqTemplate.pdf', Uri.file(docs))).toBe('mismatch');
-        expect(fake.shown('showWarningMessage')).toEqual([expect.stringContaining('手で直された可能性があります')]);
-    });
-
-    it('文書の方が新しければ update を出さない（機構を古い版に戻さない）', async () => {
-        fs.writeFileSync(path.join(docs, '_extensions/ddq/_extension.yml'), 'version: 9.0.0\n');
-        ddq.results.push({ code: 3 });
-
-        expect(await fake.run('ddqTemplate.pdf', Uri.file(docs))).toBe('mismatch');
-
-        const warning = fake.calls.find((c) => c.method === 'showWarningMessage');
-        expect(warning?.args).toEqual([expect.stringContaining('新しい版のテンプレート（9.0.0）'), '出力を表示']);
-        expect(ddq.calls).toEqual([['pdf', docs]]);
-    });
-
-    it('pre の文書を正式版の ddq で発行すれば update を勧める（pre4 → 3.0.0。EXT-01）', async () => {
-        fs.writeFileSync(path.join(docs, '_extensions/ddq/_extension.yml'), 'version: 3.0.0-pre4\n');
-        ddq.version = 'ddq 3.0.0';
-        ddq.results.push({ code: 3 });
-
-        expect(await fake.run('ddqTemplate.pdf', Uri.file(docs))).toBe('mismatch');
-
-        expect(fake.calls.find((c) => c.method === 'showWarningMessage')?.args).toEqual([
-            expect.stringContaining('テンプレートは 3.0.0-pre4、ddq は 3.0.0'),
-            'ddq update を実行',
-            '出力を表示'
-        ]);
-    });
-
-    it('正式版の文書を pre の ddq で発行しても update を出さない（3.0.0 → pre4 は降格）', async () => {
-        fs.writeFileSync(path.join(docs, '_extensions/ddq/_extension.yml'), 'version: 3.0.0\n');
-        ddq.version = 'ddq 3.0.0-pre4';
-        ddq.results.push({ code: 3 });
-
-        expect(await fake.run('ddqTemplate.pdf', Uri.file(docs))).toBe('mismatch');
-
-        expect(fake.calls.find((c) => c.method === 'showWarningMessage')?.args).toEqual([
-            expect.stringContaining('新しい版のテンプレート（3.0.0）'),
-            '出力を表示'
-        ]);
-        expect(ddq.calls).toEqual([['pdf', docs]]);
-    });
-
-    it('版が分からなければ update を出さず、版を確かめるよう案内する（EXT-01）', async () => {
-        const cases: [string | undefined, string | undefined, string][] = [
-            [undefined, 'ddq 2.4.6', '版ファイルなし'],
-            ['abc', 'ddq 2.4.6', '（abc）'],
-            ['2.4.6', 'ddq', 'ddq の版（ddq）'],
-            ['2.4.6', undefined, 'ddq の版（不明）']
-        ];
-        for (const [folderVersion, version, shown] of cases) {
-            fake.calls.length = 0;
-            ddq.calls.length = 0;
-            const file = path.join(docs, '_extensions/ddq/_extension.yml');
-            if (folderVersion === undefined) fs.rmSync(file, { force: true });
-            else fs.writeFileSync(file, `version: ${folderVersion}\n`);
-            ddq.version = version;
-            ddq.results.push({ code: 3 });
-
-            expect(await fake.run('ddqTemplate.html', Uri.file(docs))).toBe('mismatch');
-
-            expect(fake.calls.find((c) => c.method === 'showWarningMessage')?.args).toEqual([
-                expect.stringMatching(new RegExp(`${shown.replace(/[()（）]/g, '.')}[\\s\\S]*比べられません`)),
-                '出力を表示'
-            ]);
-            expect(ddq.calls).toEqual([['html', docs]]);
-        }
-    });
-
-    it('update が失敗したら元のコマンドをやり直さない', async () => {
-        fs.writeFileSync(path.join(docs, '_extensions/ddq/_extension.yml'), 'version: 2.0.0\n');
-        ddq.results.push({ code: 3 }, { code: 1 });
-        fake.answer('showWarningMessage', 'ddq update を実行');
-
+    it('PDF が 1 つに決まらなければ失敗にする', async () => {
+        quarto.onRun = (_args, _cwd, env) => write(env.DDQ_RENDER_OUTPUTS!, '_book/index.html\n');
         expect(await fake.run('ddqTemplate.pdf', Uri.file(docs))).toBe('failed');
-
-        expect(ddq.calls).toEqual([
-            ['pdf', docs],
-            ['update', docs]
-        ]);
-        expect(fake.shown('showErrorMessage')).toEqual(['ddq update が失敗しました（failed）。']);
+        expect(fake.shown('showErrorMessage')).toEqual([expect.stringContaining('PDF を 1 つに決められません（0 個）')]);
     });
 
-    it('失敗したら ddq の理由（無ければ終了コード）を出す', async () => {
-        ddq.results.push({ code: 1, error: 'typst がエラーを返しました' }, { code: 4 });
+    it('描けない図があれば Quarto を走らせず、どの原稿の図かを出す', async () => {
+        const file = path.join(docs, 'chapters', '01.qmd');
+        mermaid.result = {
+            total: 2,
+            fresh: 0,
+            rendered: [{}],
+            failed: [{ job: { file }, error: 'Parse error on line 2' }],
+            cancelled: false
+        };
+        expect(await fake.run('ddqTemplate.pdf', Uri.file(docs))).toBe('failed');
+        expect(quarto.calls).toEqual([]);
+        const reason = fake.shown('showErrorMessage')[0] as string;
+        expect(reason).toContain('mermaid の図を 1 個描けませんでした');
+        expect(reason).toContain(`${path.join('chapters', '01.qmd')}: Parse error on line 2`);
+    });
+
+    it('図を描いている途中で取り消せば Quarto を走らせない', async () => {
+        mermaid.result = { total: 1, fresh: 0, rendered: [], failed: [], cancelled: true };
+        expect(await fake.run('ddqTemplate.pdf', Uri.file(docs))).toBe('cancelled');
+        expect(quarto.calls).toEqual([]);
+    });
+
+    it('Quarto が失敗したら理由（無ければ終了コード）を出す', async () => {
+        quarto.results.push({ code: 1 }, { code: null, error: 'quarto を起動できません。' });
         expect(await fake.run('ddqTemplate.pdf', Uri.file(docs))).toBe('failed');
         expect(await fake.run('ddqTemplate.html', Uri.file(docs))).toBe('failed');
         expect(fake.shown('showErrorMessage')).toEqual([
-            'typst がエラーを返しました',
-            'ddq html が失敗しました（終了コード 4）。'
+            expect.stringContaining('quarto render が失敗しました（終了コード 1）'),
+            'quarto を起動できません。'
         ]);
     });
 
-    it('進捗通知のキャンセルで ddq を止め、完了の通知を出さない', async () => {
-        ddq.onRun = () => fake.cancel?.();
+    it('進捗通知のキャンセルで Quarto を止め、完了の通知を出さない', async () => {
+        quarto.onRun = () => fake.cancel?.();
         expect(await fake.run('ddqTemplate.pdf', Uri.file(docs))).toBe('cancelled');
-        expect(ddq.kill).toHaveBeenCalledTimes(1);
+        expect(quarto.kill).toHaveBeenCalledTimes(1);
         const progress = fake.calls.find((c) => c.method === 'withProgress');
         expect(progress?.args).toEqual([expect.objectContaining({ title: 'PDF を作成: docs', cancellable: true })]);
         await new Promise((r) => setTimeout(r, 20));
         expect(fake.shown('showInformationMessage')).toEqual([]);
     });
 
+    it('Quarto が無ければ走らせず、設定を開ける', async () => {
+        quarto.available = false;
+        fake.answer('showErrorMessage', '設定でパスを指定');
+
+        expect(await fake.run('ddqTemplate.pdf', Uri.file(docs))).toBe('no-quarto');
+
+        expect(quarto.calls).toEqual([]);
+        expect(mermaid.calls).toEqual([]);
+        await vi.waitFor(() =>
+            expect(executed('workbench.action.openSettings')).toEqual([['ddqTemplate.quartoPath']])
+        );
+    });
+
     it('同じ執筆フォルダで実行中なら受け付けない', async () => {
         const release = tryLock(docs);
         try {
             expect(await fake.run('ddqTemplate.pdf', Uri.file(docs))).toBe('busy');
-            expect(fake.shown('showInformationMessage')).toEqual([expect.stringContaining('docs では ddq を実行中です')]);
-            expect(ddq.calls).toEqual([]);
+            expect(fake.shown('showInformationMessage')).toEqual([expect.stringContaining('docs では処理を実行中です')]);
+            expect(quarto.calls).toEqual([]);
         } finally {
             release?.();
         }
@@ -560,10 +487,146 @@ describe('発行（PDF / HTML / 図）', () => {
         fake.answer('showQuickPick', other);
         expect(await fake.run('ddqTemplate.html')).toBe('ok');
         expect(fake.calls.find((c) => c.method === 'showQuickPick')?.args[0]).toEqual([docs, other].sort());
-        expect(ddq.calls).toEqual([['html', other]]);
+        expect(quarto.calls.map((c) => c.cwd)).toEqual([other]);
 
         fake.found = [];
         expect(await fake.run('ddqTemplate.html')).toBe('no-folder');
         expect(fake.shown('showErrorMessage')).toEqual([expect.stringContaining('執筆フォルダ')]);
+    });
+});
+
+describe('機構の版（発行は止めない。U2）', () => {
+    let docs: string;
+    beforeEach(() => {
+        docs = writingFolder(path.join(tmp(), 'docs'));
+    });
+
+    it('機構が古ければ知らせて発行を続け、「機構を更新」は発行が終わってから当てる', async () => {
+        setVersion(docs, '0.0.1');
+        write(path.join(docs, 'diagrams', 'mmd-old.svg'), '<svg/>');
+        fake.answer('showWarningMessage', '機構を更新');
+
+        expect(await fake.run('ddqTemplate.pdf', Uri.file(docs))).toBe('ok');
+
+        expect(quarto.calls).toHaveLength(1);
+        expect(fake.calls.find((c) => c.method === 'showWarningMessage')?.args).toEqual([
+            expect.stringContaining(`docs の機構は 0.0.1、拡張は ${version} です（このまま発行します）`),
+            '機構を更新'
+        ]);
+        await vi.waitFor(() => expect(checkMechanism(docs, templateDir).kind).toBe('current'));
+        // 版が変わったので図のキャッシュを捨てる
+        expect(fs.existsSync(path.join(docs, 'diagrams', 'mmd-old.svg'))).toBe(false);
+        await vi.waitFor(() =>
+            expect(fake.shown('showInformationMessage')).toContainEqual(
+                expect.stringContaining(`docs の機構を 0.0.1 → ${version} にしました（図のキャッシュ 1 個を消しました`)
+            )
+        );
+    });
+
+    it('手で直された機構・比べられない版も知らせるだけで発行する', async () => {
+        write(path.join(docs, EXTENSION_DIR, 'lib.typ'), '// 手で直した');
+        expect(await fake.run('ddqTemplate.pdf', Uri.file(docs))).toBe('ok');
+        setVersion(docs, 'abc');
+        expect(await fake.run('ddqTemplate.pdf', Uri.file(docs))).toBe('ok');
+        expect(quarto.calls).toHaveLength(2);
+        expect(fake.shown('showWarningMessage')).toEqual([
+            expect.stringContaining('手で直された可能性があります'),
+            expect.stringContaining('の機構の版（abc）を拡張の版')
+        ]);
+    });
+
+    it('機構の方が新しければ拡張の更新を勧め（「機構を更新」は出さない）、発行は続ける', async () => {
+        setVersion(docs, '99.0.0');
+        expect(await fake.run('ddqTemplate.pdf', Uri.file(docs))).toBe('ok');
+        expect(fake.calls.find((c) => c.method === 'showWarningMessage')?.args).toEqual([
+            expect.stringContaining('新しい版のテンプレート（99.0.0）')
+        ]);
+    });
+
+    it('旧 CLI 版の機構では発行できないので、更新してから続けるか聞く（押さなければ何もしない）', async () => {
+        setVersion(docs, '4.0.0-beta3');
+        write(path.join(docs, EXTENSION_DIR, 'design-doc.lua'), "local DDQ = os.getenv('DDQ_BIN')\n");
+
+        expect(await fake.run('ddqTemplate.html', Uri.file(docs))).toBe('mismatch');
+        expect(quarto.calls).toEqual([]);
+        expect(fake.calls.find((c) => c.method === 'showWarningMessage')?.args).toEqual([
+            expect.stringContaining('ddq コマンド用の旧版'),
+            '機構を更新して続ける'
+        ]);
+
+        fake.answer('showWarningMessage', '機構を更新して続ける');
+        expect(await fake.run('ddqTemplate.html', Uri.file(docs))).toBe('ok');
+        expect(checkMechanism(docs, templateDir).kind).toBe('current');
+        expect(quarto.calls).toHaveLength(1);
+    });
+
+    it('機構が無ければ、置いてから続けるか聞く', async () => {
+        fs.rmSync(path.join(docs, EXTENSION_DIR), { recursive: true });
+        fake.answer('showWarningMessage', '機構を更新して続ける');
+        expect(await fake.run('ddqTemplate.pdf', Uri.file(docs))).toBe('ok');
+        expect(fake.shown('showWarningMessage')).toEqual([expect.stringContaining('機構（_extensions/ddq/）がありません')]);
+        expect(checkMechanism(docs, templateDir).kind).toBe('current');
+    });
+});
+
+describe('機構を更新（コマンド）', () => {
+    let docs: string;
+    beforeEach(() => {
+        docs = writingFolder(path.join(tmp(), 'docs'));
+    });
+
+    it('古い機構を同梱の版にし、コミットを促す。最新ならそう言うだけ', async () => {
+        setVersion(docs, '0.0.1');
+        expect(await fake.run('ddqTemplate.update', Uri.file(docs))).toBe('ok');
+        expect(checkMechanism(docs, templateDir).kind).toBe('current');
+        expect(await fake.run('ddqTemplate.update', Uri.file(docs))).toBe('ok');
+        expect(fake.shown('showInformationMessage')).toEqual([
+            expect.stringMatching(/0\.0\.1 → .*コミットしてください/),
+            `docs の機構は最新です（${version}）。`
+        ]);
+    });
+
+    it('拡張より新しい機構は古い版に戻さない', async () => {
+        setVersion(docs, '99.0.0');
+        expect(await fake.run('ddqTemplate.update', Uri.file(docs))).toBe('mismatch');
+        expect(fake.shown('showWarningMessage')).toEqual([expect.stringContaining('戻しません')]);
+        expect(fs.readFileSync(path.join(docs, EXTENSION_DIR, '_extension.yml'), 'utf8')).toContain('99.0.0');
+    });
+});
+
+describe('図を変換', () => {
+    let docs: string;
+    beforeEach(() => {
+        docs = writingFolder(path.join(tmp(), 'docs'));
+    });
+
+    it('Quarto を使わないので、Quarto が無くても走る', async () => {
+        quarto.available = false;
+        mermaid.staticResult = { rendered: [path.join(docs, 'diagrams', 'a.mmd')], failed: [], cancelled: false, caches: 0 };
+        expect(await fake.run('ddqTemplate.diagrams', Uri.file(docs))).toBe('ok');
+        expect(mermaid.staticCalls).toEqual([docs]);
+        await vi.waitFor(() => expect(fake.shown('showInformationMessage')).toEqual(['docs: 図を変換が終わりました。']));
+    });
+
+    it('変換する図が無ければ、終わったとだけ言わずに警告を見せる', async () => {
+        mermaid.staticResult = { rendered: [], failed: [], cancelled: false, caches: 3 };
+        fake.answer('showWarningMessage', '出力を表示');
+
+        expect(await fake.run('ddqTemplate.diagrams', Uri.file(docs))).toBe('ok');
+
+        await vi.waitFor(() => expect(fake.outputShown).toBe(1));
+        expect(fake.shown('showWarningMessage')).toEqual([expect.stringContaining('docs: 変換する図がありません')]);
+        expect(fake.shown('showInformationMessage')).toEqual([]);
+    });
+
+    it('描けない図があれば失敗にする', async () => {
+        mermaid.staticResult = {
+            rendered: [],
+            failed: [{ input: path.join(docs, 'diagrams', 'bad.mmd'), error: 'Parse error' }],
+            cancelled: false,
+            caches: 0
+        };
+        expect(await fake.run('ddqTemplate.diagrams', Uri.file(docs))).toBe('failed');
+        expect(fake.shown('showErrorMessage')).toEqual(['1 個の図を変換できませんでした（bad.mmd: Parse error）。']);
     });
 });

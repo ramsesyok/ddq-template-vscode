@@ -42,13 +42,14 @@ npm run test:smoke          # その VSIX を展開した中身で VSCode を起
 |---|---|
 | `src/extension.ts` | 入口。機能ごとの登録を束ねる |
 | `src/legacy.ts` | 旧拡張の検出とアンインストールの案内 |
-| `src/build.ts` | 発行（pdf / html / diagrams）、版不一致の案内と update、ステータスバー |
-| `src/init.ts` | 設計書リポジトリの作成（`ddq init`）、開き直したあとの案内、Git の初期化ボタン |
-| `src/add.ts` | 執筆フォルダの追加（`ddq add`） |
+| `src/build.ts` | 発行（pdf / html は図を描いてから `quarto render`、diagrams は `diagrams/*.mmd` → `.svg`）、機構の版の通知と「機構を更新」、ステータスバー |
+| `src/mechanism.ts` | 機構（`_extensions/ddq/`）の照合・更新と雛形の配置、執筆フォルダのパスの検査。VSCode に依存しない（原本は同梱の `template/`） |
+| `src/init.ts` | 設計書リポジトリの作成、開き直したあとの案内、Git の初期化ボタン |
+| `src/add.ts` | 執筆フォルダの追加 |
 | `src/folders.ts` | 執筆フォルダの決定と、右クリックメニュー用の一覧（`setContext`） |
 | `src/quarto.ts` | Quarto の有無の検査と `ddqTemplate.quartoPath` |
 | `src/ddq/locate.ts` `lock.ts` `version.ts` | ddq の解決順、執筆フォルダごとの実行中フラグ、版の比較 |
-| `src/ddq/launch.ts` `run.ts` | ddq の起動口（設定・起動する ddq・出力チャネル・進捗・終了時の後始末）と子プロセスの起動 |
+| `src/ddq/launch.ts` `run.ts` | 起動口（設定・同梱のテンプレートの場所・起動する ddq・出力チャネル・進捗・終了時の後始末）と子プロセス（ddq・quarto）の起動 |
 | `src/ddq/contract.ts` | ddq が返す JSON の形の検査（期待値は `cli/tests/fixtures/contract/`） |
 | `src/webviewHtml.ts` | Webview の HTML（CSP・nonce）と資産の範囲。表エディタとラベル一覧・改訂履歴が共有 |
 | `src/activateRevision.ts` | ラベル一覧・改訂履歴のコマンド登録（旧 ddq-revision の入口） |

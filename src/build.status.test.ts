@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 /**
  * ステータスバー（build.ts の updateStatus）。執筆フォルダの問い合わせは非同期なので、
  * エディタを続けて切り替えると答えが逆の順に返りうる。古い答えで新しい表示を上書きしないことを見る。
- * 問い合わせ（activeWritingFolder）と ddq の実行は、答えを返す時期を試験が決める差し替え。
+ * 問い合わせ（activeWritingFolder）と発行（図の描画）は、答えを返す時期を試験が決める差し替え。
  */
 
 type Deferred<T> = { promise: Promise<T>; resolve: (v: T) => void };
@@ -19,7 +19,7 @@ const state = vi.hoisted(() => ({
     commands: new Map<string, (...args: any[]) => unknown>(),
     /** activeWritingFolder の答え（呼ばれた順に積む） */
     queries: [] as { resolve: (v: string | undefined) => void }[],
-    /** runWithProgress の結果 */
+    /** 図の描画（発行の最初の段）の終わり */
     run: undefined as { resolve: (v: { code: number; lines: string[] }) => void } | undefined
 }));
 
@@ -45,8 +45,11 @@ vi.mock('vscode', () => ({
             state.onActiveEditor = listener;
             return { dispose() {} };
         },
-        showInformationMessage: async () => undefined
+        showInformationMessage: async () => undefined,
+        withProgress: (_o: unknown, task: (p: unknown, t: unknown) => unknown) =>
+            task({ report() {} }, { isCancellationRequested: false, onCancellationRequested: () => ({ dispose() {} }) })
     },
+    ProgressLocation: { Notification: 15 },
     commands: {
         registerCommand: (id: string, handler: (...args: any[]) => unknown) => {
             state.commands.set(id, handler);
@@ -69,11 +72,30 @@ vi.mock('./ddq/launch', () => ({
     currentDdq: () => ({ command: 'ddq', source: 'path' }),
     settings: () => ({ quartoPath: '' }),
     showError: async () => undefined,
-    runWithProgress: () =>
+    templateDir: () => '/template'
+}));
+vi.mock('./mechanism', () => ({
+    checkFolderPath: () => null,
+    checkMechanism: () => ({ kind: 'current', bundled: '0.1.0', folderVersion: '0.1.0' })
+}));
+vi.mock('./mermaid/render', () => ({
+    renderMermaid: () =>
         new Promise((resolve) => {
-            state.run = { resolve };
+            state.run = {
+                resolve: () => resolve({ total: 0, fresh: 0, rendered: [], failed: [], cancelled: false })
+            };
         })
 }));
+// Quarto は成果物の一覧に、執筆フォルダの design-doc.pdf そのものを書く（取り出しのコピーが要らない）
+vi.mock('./ddq/run', async () => {
+    const fs = await import('node:fs');
+    return {
+        runStreaming: async (_c: string, _a: string[], o: { env: NodeJS.ProcessEnv }) => {
+            fs.writeFileSync(o.env.DDQ_RENDER_OUTPUTS!, 'design-doc.pdf\n');
+            return { code: 0, lines: [] };
+        }
+    };
+});
 vi.mock('./ddq/lock', () => ({ tryLock: () => () => undefined }));
 vi.mock('./quarto', () => ({ envWithQuarto: () => ({}), hasQuarto: async () => true }));
 vi.mock('./openFile', () => ({ openWithDefaultApp: async () => undefined }));

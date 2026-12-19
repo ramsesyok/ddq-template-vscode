@@ -1,14 +1,16 @@
 # ============================================================
-#  会社様式の見本（外枠・資料番号欄のあるページ様式）
+#  会社様式の見本（外枠様式 page_border / スペック様式 spec_border）
 #
-#  ページ様式に会社様式（page_styles/page-style.typ）を使う設計書の見本である。縦ページ・
-#  横ページ（.landscape）・IPO 図のページで、外枠と資料番号がどう出るかを確かめられる。
+#  ページ様式に会社様式を使う設計書の見本である。縦ページ・横ページ（.landscape）・
+#  IPO 図のページで、外枠・資料番号・表題欄がどう出るかを確かめられる。
 #
-#  page_styles/page-style.typ は styles/company/page-style.typ の写し（同じ内容であることを
-#  src/examples.test.ts が見る）。会社様式は Marketplace に載せないので、このフォルダは VSIX に入れない。
+#  page_styles/ の 2 つは styles/ の写し（同じ内容であることを src/examples.test.ts が見る）。
+#    page_border.typ … styles/page_border/page-style.typ（外枠と資料番号の枠）
+#    spec_border.typ … styles/spec_border/page-style.typ（外枠・表題欄・会社名）
+#  会社様式は Marketplace に載せないので、このフォルダは VSIX に入れない。
 #  ビルドは VSCode で DDQ: PDF を作成、または `npm run manual -- examples/company`。
 #
-#  spec: true にするとスペック様式（全ページ上部に表題欄、外枠の下に会社名）になる。
+#  page-style を page_styles/spec_border.typ に変えるとスペック様式になる。
 # ============================================================
 project:
   type: ddq
@@ -38,9 +40,8 @@ format:
     embed-resources: false
 
 ddq:
-  page-style: page_styles/page-style.typ   # 会社様式（執筆フォルダからのパス）
+  page-style: page_styles/page_border.typ   # 会社様式（執筆フォルダからのパス）。spec_border.typ でスペック様式
   doc-number: SD-2026-101
-  doc-revision: A        # 改訂記号。資料番号の末尾に付く（SD-2026-101A）
-  spec: false            # true でスペック様式（表題欄・会社名のフッター）
+  doc-revision: A        # 改訂記号。外枠様式では資料番号の末尾に付く（SD-2026-101A）
   company-ja: ソフト開発株式会社
   company-en: Soft Development Co., Ltd.

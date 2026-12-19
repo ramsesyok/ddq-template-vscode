@@ -24,9 +24,6 @@ $endif$
 $if(ddq.doc-revision)$
   doc-revision: "$ddq.doc-revision$",
 $endif$
-$if(ddq.spec)$
-  spec: true,
-$endif$
 $if(ddq.company-ja)$
   company-ja: "$ddq.company-ja$",
 $endif$

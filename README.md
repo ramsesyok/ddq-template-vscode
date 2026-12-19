@@ -101,8 +101,8 @@ ddq:
 
 様式のファイルは、縦ページ・横ページ・IPO 図のページの余白と背景を返す 3 つの関数
 （`portrait` / `landscape` / `ipo`）を持ちます。作り方は既定の様式
-`_extensions/ddq/page-style-plain.typ` の先頭にあります。`ddq.spec` と `ddq.company-ja` / `company-en` は、
-それを使う様式（社内の会社様式）のときだけ効きます。
+`_extensions/ddq/page-style-plain.typ` の先頭にあります。`ddq.company-ja` / `company-en` は、
+それを使う様式（社内の会社様式のスペック様式）のときだけ効きます。
 
 ---
 

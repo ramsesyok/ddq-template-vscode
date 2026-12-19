@@ -9,7 +9,7 @@
 //    landscape(meta) → (margin:, background:)   横ページ（A4 横。landscape() で囲んだ部分）
 //    ipo(meta)       → (margin:, background:, height:)
 //                       IPO 図のページ（A4 横）。height は表番号から IPO 枠の下辺までに使える高さ
-//  meta は (title:, doc-number:, doc-revision:, spec:, company-ja:, company-en:)。
+//  meta は (title:, doc-number:, doc-revision:, company-ja:, company-en:)。
 //  _quarto.yml の ddq: の値で、使うかどうかは様式が決める（この様式は doc-number / doc-revision だけ）。
 //  開始ページ番号（ddq.page-start）は本体が背景の先頭で適用するので、様式では扱わない。
 //

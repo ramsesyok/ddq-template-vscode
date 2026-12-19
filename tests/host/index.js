@@ -182,31 +182,32 @@ async function build(docs) {
     assert.ok(fs.readFileSync(pdf).subarray(0, 5).toString() === '%PDF-', 'design-doc.pdf ができていない');
     say('pdf が通る（章のフォルダの右クリックと同じコマンドで、執筆フォルダの design-doc.pdf ができる）');
 
-    // ページ様式の差し替え: 会社様式（styles/company。VSIX には入らない）を `_` を含むパスに置き、
-    // スペック様式で、横ページと IPO 図を含めて作る（パスが Typst のエスケープで壊れないこと・
+    // ページ様式の差し替え: 会社様式（styles/page_border と styles/spec_border。VSIX には入らない）を
+    // `_` を含むパスに置き、横ページと IPO 図を含めて作る（パスが Typst のエスケープで壊れないこと・
     // 様式の契約 portrait / landscape / ipo のどれも描けること）
-    const style = path.join(docs, 'page_styles', 'page-style.typ');
-    fs.mkdirSync(path.dirname(style), { recursive: true });
-    fs.copyFileSync(path.resolve(__dirname, '../../styles/company/page-style.typ'), style);
     const yml = path.join(docs, '_quarto.yml');
     const manuscript = path.join(chapter, '01-overview', 'index.qmd');
     const originals = [yml, manuscript].map((file) => [file, fs.readFileSync(file, 'utf8')]);
-    fs.appendFileSync(yml, '\nddq:\n  page-style: page_styles/page-style.typ\n  spec: true\n  doc-number: SD-0001\n');
     fs.appendFileSync(manuscript, [
         '', '::: {.landscape}', '横向きの本文。', ':::', '',
         '::: {.ipo module="受付" caption="受付処理"}', '## 受付', '', '### 入力', '', '- 申込', '',
         '### 処理', '', '申込を確かめる。', '', '### 出力', '', '- 受付番号', ':::', ''
     ].join('\n'));
-    fs.rmSync(pdf, { force: true });
-    let styled;
     try {
-        styled = await run('pdf');
+        for (const name of ['page_border', 'spec_border']) {
+            const style = path.join(docs, 'page_styles', `${name}.typ`);
+            fs.mkdirSync(path.dirname(style), { recursive: true });
+            fs.copyFileSync(path.resolve(__dirname, `../../styles/${name}/page-style.typ`), style);
+            fs.writeFileSync(yml, `${originals[0][1]}\nddq:\n  page-style: page_styles/${name}.typ\n  doc-number: SD-0001\n`);
+            fs.rmSync(pdf, { force: true });
+            const styled = await run('pdf');
+            assert.strictEqual(styled, 'ok', `会社様式 ${name} の pdf が通らない: ${styled}`);
+            assert.ok(fs.readFileSync(pdf).subarray(0, 5).toString() === '%PDF-', `会社様式 ${name} の design-doc.pdf ができていない`);
+        }
     } finally {
         for (const [file, text] of originals) fs.writeFileSync(file, text);
     }
-    assert.strictEqual(styled, 'ok', `会社様式の pdf が通らない: ${styled}`);
-    assert.ok(fs.readFileSync(pdf).subarray(0, 5).toString() === '%PDF-', '会社様式の design-doc.pdf ができていない');
-    say('ddq.page-style で差し替えたページ様式（会社様式・スペック様式。横ページ・IPO 図を含む）でも pdf が通る');
+    say('ddq.page-style で差し替えたページ様式（会社様式の page_border・spec_border。横ページ・IPO 図を含む）でも pdf が通る');
 
     // 図を変換: diagrams/ に置いた .mmd を同じ名前の .svg にする
     fs.mkdirSync(path.join(docs, 'diagrams'), { recursive: true });

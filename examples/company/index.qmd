@@ -1,6 +1,6 @@
 # 本書について {.unnumbered}
 
-本書は、ページ様式に**会社様式**を使った設計書の見本である。各ページに外枠を描き、
+本書は、ページ様式に**会社様式**の外枠様式（`page_border`）を使った設計書の見本である。各ページに外枠を描き、
 外枠の上辺に資料番号（`doc-number` ＋ `doc-revision`）とページ番号「n / N」を置く。
 横ページと IPO 図のページは、縦に綴じたまま用紙を回して読む配置になるよう、様式ごと 90° 回して描く。
 
@@ -8,14 +8,14 @@
 
 ```yaml
 ddq:
-  page-style: page_styles/page-style.typ
+  page-style: page_styles/page_border.typ
   doc-number: SD-2026-101
   doc-revision: A
-  spec: false
 ```
 
-`spec: true` にすると**スペック様式**になり、全ページの上部に表題欄（スペック番号・改訂符号）、
-外枠の下に会社名（`company-ja` / `company-en`）が出る。本文は書き直さなくてよい。
+`page-style` を `page_styles/spec_border.typ` に変えると**スペック様式**（`spec_border`）になり、
+全ページの上部に表題欄（スペック番号・改訂符号）、外枠の下に会社名（`company-ja` / `company-en`）が出る。
+本文は書き直さなくてよい。
 
 ## 改正履歴一覧表 {.unnumbered}
 

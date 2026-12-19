@@ -60,10 +60,11 @@ VSCode を起動して、表エディタが開くこと・mermaid を Webview �
 | ファイル | 中身 |
 |---|---|
 | `template/page-style-plain.typ` | 既定の様式（枠なし）。機構ファイルとして執筆フォルダに置かれる。契約（`portrait` / `landscape` / `ipo`）はこの先頭 |
-| `styles/company/page-style.typ` | 会社様式（外枠・資料番号枠・スペック様式）。VSIX には入れない。執筆フォルダに写して `ddq.page-style` で選ぶ |
-| `examples/company/` | 会社様式を使う見本の執筆フォルダ（縦・横・IPO 図）。様式は `styles/company/` の写しで、同じ内容であることと VSIX に入らないことを `src/examples.test.ts` が見る。`npm run manual -- examples/company` で PDF にする |
+| `styles/page_border/page-style.typ` | 会社様式の外枠様式（外枠・資料番号枠）。VSIX には入れない。執筆フォルダに写して `ddq.page-style` で選ぶ |
+| `styles/spec_border/page-style.typ` | 会社様式のスペック様式（外枠・表題欄・会社名）。同上 |
+| `examples/company/` | 会社様式を使う見本の執筆フォルダ（縦・横・IPO 図）。`page_styles/` の 2 つは `styles/` の写しで、同じ内容であることと VSIX に入らないことを `src/examples.test.ts` が見る。`npm run manual -- examples/company` で PDF にする |
 
-`npm run test:host` は会社様式（スペック様式、横ページ・IPO 図を含む）でも PDF が通ることを見ます。見た目を変えていないことは
+`npm run test:host` は会社様式（外枠様式とスペック様式、横ページ・IPO 図を含む）でも PDF が通ることを見ます。見た目を変えていないことは
 自動では見ていないので、`lib.typ` や様式を直したら見本（`examples/docs`）を会社様式で PDF にし、直す前の PDF と頁画像で
 比べてください（2026-12-19 の切り出しでは、外枠・資料番号・ページ番号が全ページで一致することを確かめた）。
 

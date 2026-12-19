@@ -9,7 +9,7 @@
 | 資料番号を変える       | `ddq.doc-number:`                            | 4章  |
 | 改訂記号を付ける       | `ddq.doc-revision: A`                        | 4章  |
 | 社内の様式（ページ様式）にする | `ddq.page-style: page-style.typ`     | 4章  |
-| 会社名・スペック様式（会社様式のとき） | `ddq.company-ja:` ／ `ddq.company-en:` ／ `ddq.spec: true` | 4章  |
+| 会社名（会社様式のスペック様式のとき） | `ddq.company-ja:` ／ `ddq.company-en:` | 4章  |
 | 表紙を出す             | `ddq.cover: true`                            | 4章  |
 | 途中のページから始める | `ddq.page-start: 5`                          | 4章  |
 | 節ごとに改ページする   | `ddq.pagebreak-level: 2`                     | 4章  |

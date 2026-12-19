@@ -26,8 +26,8 @@ ddq CLI は使わない（Marketplace で配る純粋な拡張）。旧版にあ
 | `src/webviewHtml.ts` | Webview の HTML（CSP・nonce・バンドルの URI）と、読ませてよい資産の範囲（`localResourceRoots`） |
 | `src/tableEditor/` | 表エディタ（旧 ddq-table-editor の `src/` をそのまま移したもの） |
 | `template/` | 機構（フィルタ・`lib.typ`・既定のページ様式 `page-style-plain.typ` など）と雛形。拡張に同梱する |
-| `styles/company/` | 会社様式のページ様式（`page-style.typ`）。VSIX には入れない（`.vscodeignore`） |
-| `examples/company/` | 会社様式を使う見本の執筆フォルダ。様式は `styles/company/` の写し（`src/examples.test.ts` が照合）。VSIX には入れない |
+| `styles/page_border/` `styles/spec_border/` | 会社様式のページ様式（`page-style.typ`）。外枠様式（外枠・資料番号枠）とスペック様式（外枠・表題欄・会社名）。VSIX には入れない（`.vscodeignore`） |
+| `examples/company/` | 会社様式を使う見本の執筆フォルダ。`page_styles/page_border.typ`・`spec_border.typ` は `styles/` の写し（`src/examples.test.ts` が照合）。VSIX には入れない |
 | `docs/manual/` | 利用マニュアル（このテンプレートで書いた book）。`npm run manual` で PDF / HTML。VSIX には入れない |
 | `.github/workflows/release.yml` | タグ `v<版>` で検査・本書・VSIX を作り、GitHub Release の下書きに添付する |
 

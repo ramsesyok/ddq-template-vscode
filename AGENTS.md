@@ -25,6 +25,8 @@ ddq CLI は使わない（Marketplace で配る純粋な拡張）。旧版にあ
 | `src/mermaid/` | mermaid の図を Webview で SVG にし、キャッシュ `diagrams/mmd-<キー>.svg` に書く。原稿からの図の取り出しとキーはフィルタと同じ規則（契約 `tests/fixtures/contract/diagrams.json`） |
 | `src/webviewHtml.ts` | Webview の HTML（CSP・nonce・バンドルの URI）と、読ませてよい資産の範囲（`localResourceRoots`） |
 | `src/tableEditor/` | 表エディタ（旧 ddq-table-editor の `src/` をそのまま移したもの） |
+| `template/` | 機構（フィルタ・`lib.typ`・既定のページ様式 `page-style-plain.typ` など）と雛形。拡張に同梱する |
+| `styles/company/` | 会社様式のページ様式（`page-style.typ`）。VSIX には入れない（`.vscodeignore`） |
 
 ID は `ddqTemplate.*` に統一する（コマンド・設定・viewType）。旧 ID（`ddqRevision.*` /
 `ddqTableEditor.*`）は使わない。
@@ -47,6 +49,9 @@ ID は `ddqTemplate.*` に統一する（コマンド・設定・viewType）。�
 - 作成・追加・機構の更新・発行（PDF / HTML / 図を変換）は ddq を使わない（`src/mechanism.ts` と `src/build.ts`）。
   機構の版が拡張と違っても発行は止めない（通知と「機構を更新」だけ。機構が無い・旧 CLI 版のときだけ更新を聞く）。
   拡張より新しい版の機構は古い版に戻さない
+- PDF の余白・外枠・資料番号はページ様式（`portrait` / `landscape` / `ipo` を返す Typst のモジュール）に置き、
+  本体 `template/lib.typ` に書かない。会社固有の様式を同梱しない（Marketplace に載せない）。契約は
+  `template/page-style-plain.typ` の先頭。様式を変えたら会社様式でも PDF を作り、頁画像を比べる（DEVELOPMENT.md）
 - 子プロセス（quarto）を起動するのは `src/runtime/run.ts` だけ（拡張の終了で孫ごと止めるため）。機能モジュール
   （build / init / add）は互いの画面を import せず、共有するものは `src/runtime/launch.ts` に置く
 

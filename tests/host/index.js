@@ -8,7 +8,7 @@
  *   1. 表エディタのパネルが開き、画面が起動する（バンドル・CSP・資産の範囲）
  *   2. mermaid を Webview で描いてキャッシュに書く
  *   3. 設計書リポジトリの作成・執筆フォルダの追加
- *   4. 発行（機構の更新 → HTML・PDF・図を変換。Quarto があるときだけ）
+ *   4. 発行（機構の更新 → HTML・PDF（既定と差し替えたページ様式）・図を変換。Quarto があるときだけ）
  */
 const assert = require('node:assert');
 const { execFileSync } = require('node:child_process');
@@ -178,6 +178,32 @@ async function build(docs) {
     assert.strictEqual(outcome, 'ok', `pdf が通らない: ${outcome}`);
     assert.ok(fs.readFileSync(pdf).subarray(0, 5).toString() === '%PDF-', 'design-doc.pdf ができていない');
     say('pdf が通る（章のフォルダの右クリックと同じコマンドで、執筆フォルダの design-doc.pdf ができる）');
+
+    // ページ様式の差し替え: 会社様式（styles/company。VSIX には入らない）を `_` を含むパスに置き、
+    // スペック様式で、横ページと IPO 図を含めて作る（パスが Typst のエスケープで壊れないこと・
+    // 様式の契約 portrait / landscape / ipo のどれも描けること）
+    const style = path.join(docs, 'page_styles', 'page-style.typ');
+    fs.mkdirSync(path.dirname(style), { recursive: true });
+    fs.copyFileSync(path.resolve(__dirname, '../../styles/company/page-style.typ'), style);
+    const yml = path.join(docs, '_quarto.yml');
+    const manuscript = path.join(chapter, '01-overview', 'index.qmd');
+    const originals = [yml, manuscript].map((file) => [file, fs.readFileSync(file, 'utf8')]);
+    fs.appendFileSync(yml, '\nddq:\n  page-style: page_styles/page-style.typ\n  spec: true\n  doc-number: SD-0001\n');
+    fs.appendFileSync(manuscript, [
+        '', '::: {.landscape}', '横向きの本文。', ':::', '',
+        '::: {.ipo module="受付" caption="受付処理"}', '## 受付', '', '### 入力', '', '- 申込', '',
+        '### 処理', '', '申込を確かめる。', '', '### 出力', '', '- 受付番号', ':::', ''
+    ].join('\n'));
+    fs.rmSync(pdf, { force: true });
+    let styled;
+    try {
+        styled = await run('pdf');
+    } finally {
+        for (const [file, text] of originals) fs.writeFileSync(file, text);
+    }
+    assert.strictEqual(styled, 'ok', `会社様式の pdf が通らない: ${styled}`);
+    assert.ok(fs.readFileSync(pdf).subarray(0, 5).toString() === '%PDF-', '会社様式の design-doc.pdf ができていない');
+    say('ddq.page-style で差し替えたページ様式（会社様式・スペック様式。横ページ・IPO 図を含む）でも pdf が通る');
 
     // 図を変換: diagrams/ に置いた .mmd を同じ名前の .svg にする
     fs.mkdirSync(path.join(docs, 'diagrams'), { recursive: true });

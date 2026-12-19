@@ -53,6 +53,19 @@ VSCode を起動して、表エディタが開くこと・mermaid を Webview �
 - **Quarto**: 発行の確認に使います。`PATH` に無ければその部分を飛ばします（ログに `--` 行で出ます）。
   CI は Quarto（手元と同じ 1.11.9）を入れて回します
 
+## PDF のページ様式
+
+余白・外枠・資料番号・ページ番号は本体（`template/lib.typ`）ではなく、ページ様式に置きます。
+
+| ファイル | 中身 |
+|---|---|
+| `template/page-style-plain.typ` | 既定の様式（枠なし）。機構ファイルとして執筆フォルダに置かれる。契約（`portrait` / `landscape` / `ipo`）はこの先頭 |
+| `styles/company/page-style.typ` | 会社様式（外枠・資料番号枠・スペック様式）。VSIX には入れない。執筆フォルダに写して `ddq.page-style` で選ぶ |
+
+`npm run test:host` は会社様式（スペック様式、横ページ・IPO 図を含む）でも PDF が通ることを見ます。見た目を変えていないことは
+自動では見ていないので、`lib.typ` や様式を直したら見本（`examples/docs`）を会社様式で PDF にし、直す前の PDF と頁画像で
+比べてください（2026-12-19 の切り出しでは、外枠・資料番号・ページ番号が全ページで一致することを確かめた）。
+
 ## mermaid の描画
 
 発行のときの mermaid は、拡張が VSCode の Webview で SVG にしてキャッシュ `diagrams/mmd-<キー>.svg` に書き、

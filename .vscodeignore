@@ -5,6 +5,7 @@ node_modules/**
 src/**
 assets/**
 sample/**
+styles/**
 tests/**
 scripts/**
 out/**/*.map

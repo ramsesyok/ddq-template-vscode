@@ -25,15 +25,29 @@ local function metadata(meta)
   if xref["ref-hyperlink"] == false then meta["ddq-hide-reference-links"] = true end
   if not PANDOC_WRITER_OPTIONS.number_sections then meta["ddq-hide-heading-numbers"] = true end
 
-  -- Quarto leaves these keys out of the metadata when omitted. The
-  -- fixed frame uses its own margins and n / N in every orientation.
+  -- ddq.page-style（ページ様式の .typ。執筆フォルダからのパス）を typst-show.typ に渡す。
+  -- 文字列のまま渡すと Typst の書き出しが `_` などをエスケープしてパスが壊れるので、生の
+  -- Typst として渡す。Typst の文字列に入れるので、区切りは / にそろえ、" は受け付けない。
+  local ddq = meta.ddq
+  if type(ddq) == "table" and ddq["page-style"] ~= nil then
+    local path = pandoc.utils.stringify(ddq["page-style"]):gsub("\\", "/"):gsub("^/+", "")
+    if path:find('"', 1, true) then
+      error('[DDQ] ddq.page-style のパスに " は使えません: ' .. path)
+    end
+    if path ~= "" then
+      meta["ddq-page-style"] = pandoc.MetaInlines{pandoc.RawInline("typst", path)}
+    end
+  end
+
+  -- Quarto leaves these keys out of the metadata when omitted. The page
+  -- style (ddq.page-style) decides the paper margins and page numbers.
   for _, key in ipairs({"papersize", "margin", "page-numbering", "columns"}) do
     local value = meta[key]
     if value ~= nil then
       local text = pandoc.utils.stringify(value)
       if not (key == "papersize" and text:lower() == "a4") and not (key == "columns" and text == "1") then
         io.stderr:write("[DDQ] 警告: " .. key ..
-          " は発行 PDF の固定様式（A4・外枠と余白・ページ番号欄）を優先するため反映されません。\n")
+          " は発行 PDF のページ様式（A4・余白・ページ番号。ddq.page-style）を優先するため反映されません。\n")
       end
     end
   end

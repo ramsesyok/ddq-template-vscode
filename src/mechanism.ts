@@ -23,6 +23,7 @@ export const MECHANISM_FILES = [
     'postprocess-html.js',
     'mermaid-config.json',
     'lib.typ',
+    'page-style-plain.typ',
     'typst-template.typ',
     'typst-show.typ',
     'html-crossref.lua',

@@ -43,20 +43,24 @@ async function run() {
     await vscode.window.showTextDocument(vscode.Uri.file(path.join(docs, 'index.qmd')));
 
     // 表エディタ（旧 ddq-table-editor）
-    await vscode.commands.executeCommand('ddqTemplate.openTableEditor');
-    await new Promise((r) => setTimeout(r, 2000));
-    const tableTab = vscode.window.tabGroups.all
-        .flatMap((g) => g.tabs)
-        .find((t) => t.input instanceof vscode.TabInputWebview && /DDQ 表エディタ/.test(t.label));
-    assert.ok(tableTab, '表エディタのパネルが開いていない');
-    say(`表エディタのパネルが開く（${tableTab.label}）`);
-    await readied('tableEditor', 1);
-    say('表エディタの画面が起動し、拡張へ ready が届く（バンドル・CSP・資産の範囲）');
-    // もう一度開いてもパネルは増えない（1 枚を使い回す）。閉じてから開き直せる（EXT-03）
     const tableTabs = () =>
         vscode.window.tabGroups.all
             .flatMap((g) => g.tabs)
             .filter((t) => t.input instanceof vscode.TabInputWebview && /DDQ 表エディタ/.test(t.label));
+    // パネルが開くまで待つ（固定の待ち時間だと、ほかの処理と重なった遅いランナーで間に合わない）
+    const waitTableTab = async () => {
+        for (let i = 0; i < 100 && tableTabs().length === 0; i++) {
+            await new Promise((r) => setTimeout(r, 200));
+        }
+        return tableTabs();
+    };
+    await vscode.commands.executeCommand('ddqTemplate.openTableEditor');
+    const [tableTab] = await waitTableTab();
+    assert.ok(tableTab, '表エディタのパネルが開いていない（20 秒待った）');
+    say(`表エディタのパネルが開く（${tableTab.label}）`);
+    await readied('tableEditor', 1);
+    say('表エディタの画面が起動し、拡張へ ready が届く（バンドル・CSP・資産の範囲）');
+    // もう一度開いてもパネルは増えない（1 枚を使い回す）。閉じてから開き直せる（EXT-03）
     await vscode.commands.executeCommand('ddqTemplate.openTableEditor');
     await new Promise((r) => setTimeout(r, 1000));
     assert.strictEqual(tableTabs().length, 1, '表エディタのパネルが増えた');
@@ -64,8 +68,7 @@ async function run() {
     await vscode.window.tabGroups.close(tableTabs());
     await new Promise((r) => setTimeout(r, 500));
     await vscode.commands.executeCommand('ddqTemplate.openTableEditor');
-    await new Promise((r) => setTimeout(r, 2000));
-    assert.strictEqual(tableTabs().length, 1, '閉じた表エディタを開き直せない');
+    assert.strictEqual((await waitTableTab()).length, 1, '閉じた表エディタを開き直せない');
     await readied('tableEditor', 2);
     say('表エディタを閉じてから開き直せる（開き直した画面も起動する）');
     await vscode.window.tabGroups.close(tableTabs());

@@ -283,11 +283,10 @@
 #let design-doc(
   title: "設計書", subtitle: "", author: "",
   style: auto,                         // ページ様式（モジュール）。auto = page-style-plain.typ
-  // 以下 4 つはページ様式に meta として渡すだけ（本体は使わない。描くかどうかは様式による）
+  // 以下 3 つはページ様式に meta として渡すだけ（本体は使わない。描くかどうかは様式による）
   doc-number: "",
   doc-revision: "",                    // 改訂記号（A〜Z / NC）。既定は空
-  spec: false,                         // スペック様式（会社様式の表題欄）にするか
-  company-ja: "", company-en: "",      // 会社名（日本語/英語。会社様式のスペック様式のフッター）
+  company-ja: "", company-en: "",      // 会社名（日本語/英語。会社様式のスペック様式 spec_border が使う）
   cover: false,                        // 表紙（タイトルページ）を出すか。既定は出さない
   page-start: 1,                       // 開始ページ番号。表紙・前書きを別文書で作り、その
                                        // 続きとして綴じるときに使う。既定 1（＝1から振る）
@@ -309,7 +308,7 @@
   // ページ様式と、様式に渡す meta。横ページ・IPO（landscape()/ipo()）は state 経由で読む。
   let style = if style == auto { _plain-style } else { style }
   let meta = (title: title, doc-number: doc-number, doc-revision: doc-revision,
-    spec: spec, company-ja: company-ja, company-en: company-en)
+    company-ja: company-ja, company-en: company-en)
   _style.update(style)
   _meta.update(meta)
   // 開始ページ番号。表紙・前付けを別文書で作り、その続きとして綴じるときに使う

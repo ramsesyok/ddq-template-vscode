@@ -160,9 +160,9 @@ VSCode 拡張（Marketplace）
 | `landscape(meta)` | 横ページの `margin` と `background` |
 | `ipo(meta)` | IPO の `margin` と `background`、表番号から IPO 枠の下辺までに使える高さ `height` |
 
-`meta` は `(title, doc-number, doc-revision, spec, company-ja, company-en)`（`_quarto.yml` の `ddq:` の値と表題）。本体は背景の先頭で開始ページ番号を適用してから、様式の `background` を置く。本文幅は様式から受け取らない（§6.4）。
+`meta` は `(title, doc-number, doc-revision, company-ja, company-en)`（`_quarto.yml` の `ddq:` の値と表題）。本体は背景の先頭で開始ページ番号を適用してから、様式の `background` を置く。本文幅は様式から受け取らない（§6.4）。
 
-**実装（2026-12-19、手順 5）:** 既定の様式は `template/page-style-plain.typ`（機構ファイル）、会社様式は `styles/company/page-style.typ`（VSIX から除外）。本体 `lib.typ` は `design-doc(style:)` で様式を受け取り（省くと既定の様式を import して使う）、横ページ・IPO は state 経由で同じ様式を呼ぶ。
+**実装（2026-12-19、手順 5）:** 既定の様式は `template/page-style-plain.typ`（機構ファイル）、会社様式は `styles/company/page-style.typ`（VSIX から除外。のちに外枠様式 `styles/page_border/` とスペック様式 `styles/spec_border/` に分け、`ddq.spec` を廃した）。本体 `lib.typ` は `design-doc(style:)` で様式を受け取り（省くと既定の様式を import して使う）、横ページ・IPO は state 経由で同じ様式を呼ぶ。
 
 ### 6.3 選び方
 

@@ -4,7 +4,8 @@
 | 直したいもの                     | 直す場所                    | 備考                                   |
 |----------------------------------|-----------------------------|----------------------------------------|
 | 余白・資料番号・ページ番号の位置 | `page-style-plain.typ`      | 既定のページ様式。契約（`portrait` / `landscape` / `ipo`）は先頭 |
-| 会社様式（外枠・資料番号欄・表題欄） | `styles/company/page-style.typ` | 拡張には入れない。直したら社内で配り直す |
+| 会社様式の外枠様式（外枠・資料番号欄） | `styles/page_border/page-style.typ` | 拡張には入れない。直したら社内で配り直す |
+| 会社様式のスペック様式（外枠・表題欄・会社名） | `styles/spec_border/page-style.typ` | 同上 |
 | フォント・文字サイズ             | `lib.typ`                   | 冒頭の「【1】調整パラメータ」に集約     |
 | 章番号・図表番号の書式           | `lib.typ`                   | 採番の実装                             |
 | 番号付きリストの記号             | `lib.typ`                   | `ENUM-NUMBERING`                       |
@@ -42,24 +43,26 @@
 | `ipo(meta)` | `(margin:, background:, height:)` | IPO 図のページ（A4 横）。`height` は表番号から IPO 枠の下辺までに使える高さ |
 :::
 
-`meta` は `(title:, doc-number:, doc-revision:, spec:, company-ja:, company-en:)` で、
+`meta` は `(title:, doc-number:, doc-revision:, company-ja:, company-en:)` で、
 `_quarto.yml` の `ddq:` の値が入る。どれを使うかは様式が決める。開始ページ番号（`ddq.page-start`）は
 本体が背景の先頭で適用するので、様式では扱わない。
 
 既定の様式 `template/page-style-plain.typ` を写して書き換えるのが早い（外枠のある様式の書き換えは @sec-page-style-frame）。本体の定数を使うときは
 `#import "/_extensions/ddq/lib.typ": JP-SANS` のように名前を絞って import する
-（会社様式 `styles/company/page-style.typ` がその例）。
+（会社様式 `styles/page_border/page-style.typ` がその例）。
 
 ### 外枠を書き換える {#sec-page-style-frame}
 
 外枠の位置・大きさ・線、資料番号欄、外枠の外に置く文字は、すべてページ様式のファイルの中にある。
-ここでは会社様式 `styles/company/page-style.typ` を例に、書き換えの手順を示す。
+ここでは会社様式の外枠様式 `styles/page_border/page-style.typ` を例に、書き換えの手順を示す。
+スペック様式 `styles/spec_border/page-style.typ` も外枠の定数は同じ名前なので、同じ手順で直せる
+（外枠を動かすなら両方を直す）。
 枠の無い様式から作るなら `template/page-style-plain.typ` を写す（外枠を描く部分は会社様式から写す）。
 
 #### 準備
 
 1. 写す元の様式を、試しに使う執筆フォルダに置く（例: `page_styles/page-style.typ`）。
-   テンプレートのリポジトリなら見本 `examples/docs` を使うとよい（縦・横・IPO 図のページが揃っている）。
+   テンプレートのリポジトリなら見本 `examples/company` を使うとよい（会社様式の 2 つが `page_styles/` に置いてあり、縦・横・IPO 図のページが揃っている）。
 2. `_quarto.yml` にパスを書く（@sec-page-style）。
    ```yaml
    ddq:
@@ -76,7 +79,7 @@ Typst のエラー（ファイル名と行番号）が出ている。
 会社様式は、ファイルの冒頭「【1】調整パラメータ」に寸法をまとめてある。寸法を変えるだけなら、
 ここの値を書き換えればよい（図入りの説明もここにある）。
 
-::: {.tbl caption="外枠の書き換えと変える定数（会社様式）" label="tbl-page-style-frame" tbl-colwidths="[30,36,34]"}
+::: {.tbl caption="外枠の書き換えと変える定数（会社様式の外枠様式）" label="tbl-page-style-frame" tbl-colwidths="[30,36,34]"}
 | やりたいこと | 変える定数 | あわせて見るもの |
 |---|---|---|
 | 縦ページの外枠を動かす・大きさを変える | `FRAME-P-POS`（左上）・`FRAME-P-SIZE`（幅・高さ） | 本文の余白 `PAGE-P-MARGIN`（外枠の内側 5mm に合わせる） |
@@ -85,8 +88,11 @@ Typst のエラー（ファイル名と行番号）が出ている。
 | 資料番号欄の位置・幅（縦） | `DOCNUM-P-LEFT`（外枠の左端から）・`DOCNUM-P-WIDTH` | ― |
 | 資料番号欄の位置・幅（横） | `DOCNUM-L-TOP`（外枠の上端から）・`DOCNUM-L-WIDTH` | ― |
 | 資料番号の文字の大きさ・欄の高さ | `DOCNUM-SIZE`・`DOCNUM-INSET` | 欄は外枠の上辺に接するよう高さを測って置くので、位置は直さなくてよい |
-| スペック様式の表題欄・社名 | `SPEC-` で始まる定数 | `spec: true` の PDF でも確かめる |
 :::
+
+スペック様式には資料番号欄が無く、代わりに表題欄・ページ番号・会社名を描く。表題欄の行の高さ・列の幅・
+文字の大きさは `SPEC-` で始まる定数、ページ番号欄の位置・幅は `PAGENUM-` で始まる定数で変える。
+本文の上の余白（縦）と右の余白（横）は表題欄のぶん広げてあり、`SPEC-ROW` と `SPEC-GAP` から計算している。
 
 資料番号欄の線の太さは本体の `RULE`（IPO 図の罫線と同じ値）を使っている。様式だけで変えたいときは、
 `import` の行から `RULE` を外し、様式の中で `#let RULE = 0.6pt + black` のように自分で定める
@@ -127,9 +133,10 @@ place(top + left,
 #### 確かめる
 
 縦ページ・横ページ・IPO 図のページのそれぞれで、外枠・資料番号・ページ番号の位置と、
-本文が外枠に重ならないことを見る。スペック様式（`spec: true`）を使うなら、そちらでも PDF を作る。
+本文が外枠に重ならないことを見る。外枠を動かしたなら、スペック様式でも PDF を作る。
 書き換える前の PDF と並べて、変えたつもりの無いところが動いていないかを確かめる。
 
-会社様式（`styles/company/page-style.typ`）そのものを直したときは、テンプレートのリポジトリで
-`npm run test:host` を流し（会社様式・スペック様式で PDF が通るかを見る）、直したファイルを社内で配り直す。
+会社様式（`styles/page_border/` と `styles/spec_border/` の `page-style.typ`）そのものを直したときは、
+テンプレートのリポジトリで見本 `examples/company/page_styles/` にも写し、`npm run test:host` を流し
+（外枠様式・スペック様式で PDF が通るかを見る）、直したファイルを社内で配り直す。
 利用側では、執筆フォルダの様式のファイルを置き換えてコミットする。

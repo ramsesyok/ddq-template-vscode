@@ -22,8 +22,11 @@ ddq CLI を使わない Marketplace 向けの拡張（`ramsesyok.ddq-template-vs
 - 「図を変換」は `diagrams/` の `.mmd` を Webview で同じ名前の `.svg` にする（`.puml` は対象外）
 - **PDF の余白・外枠・資料番号を「ページ様式」に分けた。** 拡張の既定は枠の無い様式（右上に資料番号、下の中央に「n / N」）になる。
   これまでの会社様式（外枠・資料番号枠・スペック様式の表題欄・社名フッター）は拡張に入れず、リポジトリの
-  `styles/company/page-style.typ` に置いた。使うには執筆フォルダの直下に写し、`_quarto.yml` に `ddq.page-style: page-style.typ`
-  と書く（外枠・資料番号・ページ番号の位置はこれまでの PDF と同じ）。`ddq.spec` と `company-ja` / `company-en` は会社様式だけが使う
+  `styles/` に置いた。外枠様式 `styles/page_border/page-style.typ`（外枠・資料番号枠）とスペック様式
+  `styles/spec_border/page-style.typ`（外枠・表題欄・会社名）の 2 つに分け、これまでの `ddq.spec` の切り替えは
+  様式のファイルを選ぶことに置き換えた（`ddq.spec` は廃止）。使うには執筆フォルダに写し、`_quarto.yml` に
+  `ddq.page-style: page_styles/page_border.typ` のように書く（外枠・資料番号・ページ番号の位置はこれまでの PDF と同じ）。
+  `company-ja` / `company-en` はスペック様式だけが使う
 - PDF の mermaid の図は、フィルタが自然な大きさ（mm）を渡し、本文幅の 90%（縦長の図はさらに絞る）を超えるときだけ Typst 側で縮める
   ようにした（本文幅はページ様式で変わるため）。字下げのある節や横ページの小さい図が、字下げのぶん縮んだり横ページで拡大されたり
   せず、自然な大きさで出る

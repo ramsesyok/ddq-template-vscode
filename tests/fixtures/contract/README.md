@@ -43,7 +43,7 @@ Rust・Lua・TypeScript のどの実装の出力も期待値に使わない。
 
 **既知の差**は期待値の側に印を付けて固定している。直したら印を外す（試験が差の消えたことを知らせる）。
 mermaid のタブ（`rustDiffers`）・CRLF の設定（`luaWindowsOnly`）・merge-cols の `"ALL"`・`""`・旧 `.merge-rows`
-（`tsDiffers`）は 2026-11-23 に直して印を外した（`docs/refactoring-progress.md` の「GEN-02 の既知の差を直す」）。
+（`tsDiffers`）は 2026-11-23 に直して印を外した（旧リポジトリの作業）。
 
 | 印 | 中身 |
 |---|---|

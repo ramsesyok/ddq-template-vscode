@@ -1,11 +1,5 @@
 # DDQ Template
 
-> **作り直しの途中です。** このリポジトリは [ddq-template](https://github.com/ramsesyok/ddq-template)
-> 4.0.0-beta3（`c5cd677`）の VSCode 拡張とテンプレートを取り込み、ddq CLI を使わない Marketplace 向けの
-> 拡張として作り直しています。方針は [docs/pure-extension-study.md](docs/pure-extension-study.md)。
-> 拡張の ID は `ramsesyok.ddq-template-vscode` で、旧リポジトリの拡張（`ramsesyok.ddq-template`）とは別物です。
-> Marketplace にはまだ公開していません。リリースの VSIX から入れてください。
-
 設計書テンプレート **design-doc-quarto-template**（略称 ddq）で設計書を書くための VSCode 拡張です。
 Markdown（Quarto）で書いた原稿から、社内様式の PDF とレビュー用の HTML を作ります。
 
@@ -13,8 +7,11 @@ Markdown（Quarto）で書いた原稿から、社内様式の PDF とレビュ�
 - **発行** … PDF / HTML の作成（Mermaid の図は拡張が描く）と、図の変換を VSCode から実行する
 - **表エディタ** … 統一テーブル記法 `::: {.tbl …}` を表計算のように編集する（セル結合も可）
 
-インターネットに接続しない環境でも動きます。旧版にあった見出し・表・図のラベル一覧と改訂履歴は、
-検討中の機能のため外しました。
+インターネットに接続しない環境でも動きます（通信しません）。ddq のコマンドラインツール（`ddq.exe`）は要りません。
+
+> [ddq-template](https://github.com/ramsesyok/ddq-template)（4.0.0-beta3 まで。`ddq.exe` を同梱した拡張
+> `ramsesyok.ddq-template`）を、拡張だけで動くように作り直したものです。以前の版から移るときの違い
+> （PlantUML の廃止、ラベル一覧・改訂履歴を外したこと、ページ様式）は [CHANGELOG](CHANGELOG.md) と利用マニュアルにあります。
 
 ## 必要なもの
 
@@ -27,6 +24,7 @@ Markdown（Quarto）で書いた原稿から、社内様式の PDF とレビュ�
 
 旧拡張（`ramsesyok.ddq-revision` / `ramsesyok.ddq-table-editor`）が入っていると、起動時に
 アンインストールを案内します（機能はこの拡張に入っています。両方あるとメニューが重複します）。
+以前の版の `ramsesyok.ddq-template` はコマンド名がぶつかるので、拡張機能ビューからアンインストールしてください。
 
 信頼されていないワークスペース（制限モード）では動きません（ワークスペースのファイルを書き、Quarto を実行するため）。
 

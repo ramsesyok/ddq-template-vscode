@@ -1,5 +1,5 @@
 /**
- * 旧拡張（ddq-revision / ddq-table-editor）の検出（docs/ddq-template-study.md §4）。
+ * 旧拡張（ddq-revision / ddq-table-editor）の検出。
  *
  * 旧拡張が残っていると表エディタなどの機能と右クリックメニューが重複する。VSCode には「同時に入れない」宣言が無いので、
  * 起動時に見つけてアンインストールを案内する。

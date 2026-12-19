@@ -14,7 +14,6 @@ design-doc.pdf
 index.typ
 /examples/*/_extensions/ddq/
 /examples/*/diagrams/mmd-*
-/examples/*/diagrams/puml-*
 /examples/*/.gitignore
 
 # ==== 利用マニュアル（docs/manual）。機構と図のキャッシュは発行のたびに拡張が置く ====

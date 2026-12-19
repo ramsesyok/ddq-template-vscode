@@ -1,22 +1,20 @@
-"""配布物に含まれる第三者のソフトウェアのライセンス表示（THIRD-PARTY-NOTICES.md）を作る。
+"""VSIX に入る第三者のソフトウェアのライセンス表示（THIRD-PARTY-NOTICES.md）を作る。
 
-    python cli/tools/third_party.py
+    python tools/third_party.py
 
-リポジトリのルートで実行する（標準ライブラリだけで動く）。対象はリリース ZIP に入るもの:
+リポジトリのルートで実行する（標準ライブラリと npm だけで動く）。対象は VSIX に入るもの:
 
-- ddq.exe に静的にリンクされる Rust のクレート（Windows 向けの通常の依存。proc-macro 等の
-  ビルド時だけのものは含めない）。本文はローカルの Cargo レジストリから取る
-- ddq.exe に埋め込んだ template/vendor/mermaid.min.js（mermaid と、そのバンドルに入る
-  依存の npm パッケージ）。cli/tools/mermaid-bundle が package-lock.json の依存で束ねたもの。
-  載せるのは、束ねたときに esbuild の metafile で出力に入ったパッケージと、それらが中に固めて
-  いる依存（同じフォルダの bundled.json。作り方は build.mjs）だけ。本文はその lock を一時フォルダで `npm ci --ignore-scripts --omit=dev`
-  した package から取る
-- VSCode 拡張（VSIX）の Webview にバンドルされる React（extensions/*/node_modules から）
+- template/vendor/mermaid.min.js（mermaid と、そのバンドルに入る依存の npm パッケージ）。
+  tools/mermaid-bundle が package-lock.json の依存で束ねたもの。載せるのは、束ねたときに esbuild の
+  metafile で出力に入ったパッケージと、それらが中に固めている依存（同じフォルダの bundled.json。
+  作り方は build.mjs）だけ。本文はその lock を一時フォルダで `npm ci --ignore-scripts --omit=dev`
+  した package から取る（npm のレジストリに接続する。開発時だけの作業で、配布物は通信しない）
+- 表エディタの Webview にバンドルされる React（ルートの node_modules から）
 
-plantuml.jar は同梱しない（3.0.0 から。利用者が自分で用意する）ので対象外。
+拡張本体（out/extension.js）は vscode と Node の標準モジュールしか使わないので、第三者のコードを含まない。
 
-出力の先頭に入力のハッシュを書く。ddq-release（保守者用）はこれを照合し、入力が変わったのに作り直して
-いなければ止める（古い表示のまま配らない）。docs/cli-impl U-0003。
+出力の先頭に入力のハッシュを書く。src/thirdPartyNotices.test.ts がこれを照合し、入力が変わったのに
+作り直していなければ落ちる（古い表示のまま配らない）。
 """
 from __future__ import annotations
 
@@ -30,18 +28,16 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "THIRD-PARTY-NOTICES.md"
-TARGET = "x86_64-pc-windows-msvc"
-# 出力の新しさを照合する入力（リポジトリ相対）。ddq-release が同じ一覧を読む
+# 出力の新しさを照合する入力（リポジトリ相対）。src/thirdPartyNotices.test.ts が同じ規則で照合する
 INPUTS = [
-    "cli/Cargo.lock",
     "template/vendor/mermaid.min.js",
-    "cli/tools/mermaid-bundle/package-lock.json",
-    "cli/tools/mermaid-bundle/bundled.json",
-    "extensions/ddq-template/package-lock.json",
+    "tools/mermaid-bundle/package-lock.json",
+    "tools/mermaid-bundle/bundled.json",
+    "package-lock.json",
 ]
-# VSIX の Webview にバンドルされる実行時のパッケージ（src/webview が import するもの）。
+# VSIX の Webview にバンドルされる実行時のパッケージ（src/tableEditor/webview が import するもの）。
 # vitest（テスト）と vscode（エディタが提供）はバンドルされない
 EXTENSION_BUNDLED = ["react", "react-dom", "scheduler"]
 LICENSE_FILE = re.compile(r"^(licen[cs]e|copying|notice|copyright|unlicense|ofl|font_notice)([-._].*)?$", re.I)
@@ -73,8 +69,8 @@ SOFTWARE."""
 
 
 def sha1(path: Path) -> str:
-    """入力のハッシュ。改行を LF に揃えてから取る（Cargo.lock は checkout の設定で
-    CRLF にも LF にもなるため）。ddq-release（cli/src/bin/ddq-release/release.rs の input_sha1）と同じ規則。"""
+    """入力のハッシュ。改行を LF に揃えてから取る（checkout の設定で CRLF にも LF にもなるため）。
+    src/thirdPartyNotices.test.ts と同じ規則。"""
     return hashlib.sha1(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
@@ -97,15 +93,9 @@ def license_texts(pkg_dir: Path, depth: int = 1) -> list[tuple[str, str]]:
     return out
 
 
-def cargo_authors(src: Path) -> list[str]:
-    toml = (src / "Cargo.toml").read_text(encoding="utf-8")
-    m = re.search(r"^authors\s*=\s*\[(.*?)\]", toml, re.M | re.S)
-    return re.findall(r'"([^"]+)"', m.group(1)) if m else []
-
-
 def fill_missing(pkgs: list[dict]) -> list[str]:
     """本文のファイルが無いものに、宣言されたライセンスの標準の本文を補う。補ったものの一覧を返す。
-    MIT は Cargo.toml の authors（無ければ「<名前> の著作者」）で本文を作る。MPL-2.0 等は、
+    MIT は「<名前> の著作者」で本文を作る。Apache-2.0 等は、
     同じライセンスを本文付きで持つ別のパッケージの本文を使う（これらの本文は全文が同一）。"""
     by_license = {}
     for p in pkgs:
@@ -113,8 +103,8 @@ def fill_missing(pkgs: list[dict]) -> list[str]:
             by_license.setdefault(p["license"], p["texts"][0][1])
     filled = []
     for p in pkgs:
-        # 直下に本文ファイルがあれば足りる。下位フォルダだけにあるもの（ratex-katex-fonts の fonts/OFL.txt
-        # など）は同梱物のライセンスで、パッケージ自身のコードの本文ではないので補う
+        # 直下に本文ファイルがあれば足りる。下位フォルダだけにあるものは同梱物のライセンスで、
+        # パッケージ自身のコードの本文ではないので補う
         if any("/" not in name for name, _ in p["texts"]):
             continue
         if p["license"] == "MIT":
@@ -126,37 +116,6 @@ def fill_missing(pkgs: list[dict]) -> list[str]:
             continue
         filled.append(f"{p['name']} {p['version']}")
     return filled
-
-
-# ------------------------------------------------------------ Rust
-
-def rust_crates() -> list[dict]:
-    out = subprocess.run(
-        ["cargo", "tree", "--locked", "--offline", "-e", "normal", "--target", TARGET,
-         "--prefix", "none", "--format", "{p}|{l}|{r}"],
-        cwd=ROOT / "cli", capture_output=True, text=True, encoding="utf-8", check=True,
-    ).stdout
-    registry = sorted((Path.home() / ".cargo" / "registry" / "src").glob("*"))
-    crates, seen = [], set()
-    for line in out.splitlines():
-        line = line.replace(" (*)", "").strip()
-        if not line or "(proc-macro)" in line:
-            continue
-        spec, lic, repo = (line.split("|") + ["", ""])[:3]
-        name, version = spec.split()[:2]
-        if name == "ddq" or (name, version) in seen:
-            continue
-        seen.add((name, version))
-        version = version.lstrip("v")
-        src = next((r / f"{name}-{version}" for r in registry if (r / f"{name}-{version}").is_dir()), None)
-        if src is None:
-            sys.exit(f"{name} {version} のソースがローカルのレジストリにありません（cargo fetch してください）")
-        crates.append({
-            "name": name, "version": version, "license": lic or "?",
-            "source": f"https://crates.io/crates/{name}/{version}",
-            "repo": repo, "texts": license_texts(src, depth=3), "authors": cargo_authors(src),
-        })
-    return sorted(crates, key=lambda c: (c["name"], c["version"]))
 
 
 # ------------------------------------------------------------ npm
@@ -210,20 +169,20 @@ def npm_packages(node_modules: Path, only: list[str] | None = None) -> list[dict
     return sorted(found.values(), key=lambda p: (p["name"], p["version"]))
 
 
-MERMAID_BUNDLE = ROOT / "cli/tools/mermaid-bundle"
+MERMAID_BUNDLE = ROOT / "tools/mermaid-bundle"
 
 
 def mermaid_version() -> str:
-    """埋め込み mermaid.min.js の版（cli/tools/mermaid-bundle が先頭に書く表示）"""
+    """同梱の mermaid.min.js の版（tools/mermaid-bundle が先頭に書く表示）"""
     js = (ROOT / "template/vendor/mermaid.min.js").read_text(encoding="utf-8", errors="replace")
     m = re.match(r"/\*! mermaid (\d+\.\d+\.\d+) ", js)
     if not m:
-        sys.exit("mermaid.min.js の先頭に版の表示がありません（cli/tools/mermaid-bundle で npm run build してください）")
+        sys.exit("mermaid.min.js の先頭に版の表示がありません（tools/mermaid-bundle で npm run build してください）")
     return m.group(1)
 
 
 def mermaid_modules() -> tuple[Path, tempfile.TemporaryDirectory]:
-    """cli/tools/mermaid-bundle の lock どおりの本番依存を一時フォルダに入れる"""
+    """tools/mermaid-bundle の lock どおりの本番依存を一時フォルダに入れる"""
     tmp = tempfile.TemporaryDirectory(prefix="ddq-third-party-")
     for name in ("package.json", "package-lock.json"):
         shutil.copy(MERMAID_BUNDLE / name, Path(tmp.name, name))
@@ -254,7 +213,6 @@ def main() -> None:
         if not (ROOT / rel).is_file():
             sys.exit(f"{rel} がありません")
 
-    crates = rust_crates()
     mver = mermaid_version()
     nm, tmp = mermaid_modules()
     # 出力に入ったものだけ（lock にあっても木の刈り込みで入らないものは載せない）
@@ -267,11 +225,11 @@ def main() -> None:
                  + "、".join(f"{n} {v}" for n, v in lost))
     if ("mermaid", mver) not in bundled:
         sys.exit(f"mermaid {mver} が bundled.json にありません")
-    react = npm_packages(ROOT / "extensions/ddq-template/node_modules", EXTENSION_BUNDLED)
+    react = npm_packages(ROOT / "node_modules", EXTENSION_BUNDLED)
     if sorted({p["name"] for p in react}) != sorted(EXTENSION_BUNDLED):
-        sys.exit("extensions/ddq-template/node_modules に React 一式がありません（npm ci してください）")
+        sys.exit("node_modules に React 一式がありません（npm ci してください）")
 
-    everything = crates + mermaid + react
+    everything = mermaid + react
     filled = fill_missing(everything)
     missing = [f"{p['name']} {p['version']}" for p in everything if not p["texts"]]
     if missing:
@@ -284,28 +242,23 @@ def main() -> None:
             g = groups.setdefault(hashlib.sha1(text.encode()).hexdigest(), {"text": text, "who": []})
             g["who"].append(f"{p['name']} {p['version']}（{fname}）")
 
-    mpl = [c for c in crates if "MPL" in c["license"]]
     inputs = " ".join(f"{rel}={sha1(ROOT / rel)}" for rel in INPUTS)
 
     parts = [
         "# 第三者のソフトウェアとライセンス（THIRD-PARTY-NOTICES）",
         "",
         f"<!-- ddq-third-party inputs: {inputs} -->",
-        "<!-- 生成物。手で直さない（python cli/tools/third_party.py で作り直す） -->",
+        "<!-- 生成物。手で直さない（python tools/third_party.py で作り直す） -->",
         "",
-        "この配布物（quarto-template）の ddq 本体とテンプレートは MIT ライセンスである（同梱の LICENSE）。",
+        "この拡張（DDQ Template、ramsesyok.ddq-template-vscode）の本体とテンプレートは MIT ライセンスである（同梱の LICENSE）。",
         "あわせて次の第三者のソフトウェアが含まれる。これらはそれぞれのライセンスに従い、著作権は",
         "それぞれの著作者に帰属する。",
         "",
         "## 一覧",
         "",
-        f"### ddq.exe に静的にリンクした Rust のクレート（{len(crates)} 件）",
+        f"### 同梱の mermaid.min.js（mermaid {mver} とバンドルされる依存 {len(mermaid) - 1} 件）",
         "",
-        table(crates),
-        "",
-        f"### ddq.exe に埋め込んだ mermaid.min.js（mermaid {mver} とバンドルされる依存 {len(mermaid) - 1} 件）",
-        "",
-        "`template/vendor/mermaid.min.js` は npm の `mermaid@" + mver + "` を、`cli/tools/mermaid-bundle` の",
+        "`template/vendor/mermaid.min.js`（mermaid の図を描く Webview が読む）は npm の `mermaid@" + mver + "` を、`tools/mermaid-bundle` の",
         "package-lock.json の依存で束ね直したものである（依存の修正版を mermaid の次の版を待たずに入れるため）。",
         "下の一覧は、束ねたときに出力に入ったパッケージ（esbuild の metafile。同じフォルダの bundled.json）と、",
         "それらが配布物の時点で中に固めている依存（例: roughjs の points-on-curve）である。",
@@ -313,7 +266,7 @@ def main() -> None:
         "",
         table(mermaid),
         "",
-        f"### VSCode 拡張（ddq-template）の Webview にバンドルしたもの（{len(react)} 件）",
+        f"### 表エディタの Webview にバンドルしたもの（{len(react)} 件）",
         "",
         table(react),
         "",
@@ -322,20 +275,9 @@ def main() -> None:
         "- 複数のライセンスから選べるもの（`MIT OR Apache-2.0` など）は、そのいずれかに従って配布する。",
         "- DOMPurify（MPL-2.0 OR Apache-2.0）は Apache-2.0 を選ぶ。",
     ]
-    if mpl:
-        parts += [
-            "- 次のクレートは MPL-2.0 である。改変せずに使っており、ソースは各入手先（crates.io）から得られる。",
-            "",
-        ] + [f"  - {c['name']} {c['version']}: <{c['source']}>" + (f"（{c['repo']}）" if c["repo"] else "") for c in mpl]
     if filled:
         parts += ["", "- 次のものはパッケージにライセンス本文のファイルが無いため、宣言されたライセンスの"
                   "標準の本文を載せた: " + "、".join(filled)]
-    parts += [
-        "- ratex-katex-fonts が ddq.exe に埋め込む KaTeX のフォントは SIL Open Font License 1.1 である"
-        "（本文と由来は ratex-katex-fonts の fonts/OFL.txt・fonts/FONT_NOTICE.txt。下の本文に含めた）。",
-        "- merman（内蔵の mermaid レンダラ）の各クレートは、移植元のライセンスを THIRD_PARTY_LICENSES/ に"
-        "持つ。下の本文に含めた。",
-    ]
     parts += ["", "## ライセンス本文", ""]
     for i, g in enumerate(sorted(groups.values(), key=lambda g: g["who"][0].lower()), 1):
         parts += [f"### 本文 {i}", "", "対象: " + "、".join(g["who"]), "", "```text", g["text"], "```", ""]
@@ -343,7 +285,7 @@ def main() -> None:
     OUT.write_text("\n".join(parts), encoding="utf-8", newline="\n")
     if tmp:
         tmp.cleanup()
-    print(f"{OUT.relative_to(ROOT)} を作りました: Rust {len(crates)} / mermaid {len(mermaid)} / 拡張 {len(react)}、"
+    print(f"{OUT.relative_to(ROOT)} を作りました: mermaid {len(mermaid)} / 表エディタ {len(react)}、"
           f"本文 {len(groups)} 種、本文を補ったもの {len(filled)} 件")
 
 

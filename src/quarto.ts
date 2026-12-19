@@ -1,10 +1,9 @@
 /**
- * Quarto の有無の検査（docs/ddq-template-study.md §3.3）。
+ * Quarto の有無の検査。
  *
- * ddq は `quarto` を PATH から起動する。拡張から入る人が最初につまずくのはここなので、
- * pdf / html の前に `quarto --version` で在るかだけを確かめる（版の下限は見ない。U1）。
- * 設定 `ddqTemplate.quartoPath` があれば、そのフォルダを子プロセスの PATH の先頭に足す
- * （ddq は変えずに済む）。
+ * 発行は `quarto` を起動する。拡張から入る人が最初につまずくのはここなので、
+ * pdf / html の前に `quarto --version` で在るかだけを確かめる（版の下限は見ない）。
+ * 設定 `ddqTemplate.quartoPath` があれば、そのフォルダを子プロセスの PATH の先頭に足す。
  */
 
 import { execFile } from 'node:child_process';

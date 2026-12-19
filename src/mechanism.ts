@@ -230,9 +230,9 @@ export const MAX_FOLDER_CHARS = 200;
  * 執筆フォルダのパスを Quarto の前に検査する（U3）。問題があれば理由、無ければ null。
  *
  * Windows では Quarto → Pandoc の Lua へ渡るパスが ANSI コードページ（日本語なら CP932）に変換され、
- * そこに無い文字は `?` に潰れる。正確な判定は Windows API が要るので、よくある文字（コードページの外の
- * 文字＝絵文字など、波ダッシュ U+301C、アクセント付きのラテン文字など）だけを止め、それ以外は
- * Quarto のエラーに任せる。
+ * そこに無い文字は `?` に潰れる。正確な判定は Windows API が要るので、どのコードページ（日本語の CP932、
+ * 欧米の CP1252 など）にも無いよくある文字（BMP の外＝絵文字など、波ダッシュ U+301C など）だけを止め、
+ * それ以外は Quarto のエラーに任せる（アクセント付き文字は CP1252 にはあるので止めない）。
  */
 export function checkFolderPath(p: string, platform: NodeJS.Platform = process.platform): string | null {
     if (/\p{Cc}/u.test(p)) return `パスに制御文字が含まれています: ${JSON.stringify(p)}`;
@@ -249,16 +249,14 @@ export function checkFolderPath(p: string, platform: NodeJS.Platform = process.p
     const listed = bad.map((c) => `'${c}' (U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')})`).join(', ');
     return (
         `パスに Windows 版 Quarto が扱えない文字が含まれています: ${listed}\n${p}\n` +
-        '絵文字・波ダッシュ（〜 U+301C。全角チルダ ～ は可）・アクセント付き文字などを外してください（日本語のフォルダ名は使えます）。'
+        '絵文字・波ダッシュ（〜 U+301C。全角チルダ ～ は可）などを外してください。'
     );
 }
 
-/** CP932 に無いことが分かっている、よくある文字 */
+/** CP932 にも CP1252 にも無いことが分かっている、よくある文字（コードページによって結果が変わるものは止めない） */
 function isLikelyUnencodable(c: string): boolean {
     const cp = c.codePointAt(0)!;
-    if (cp > 0xffff) return true; // 絵文字など（BMP の外は CP932 に無い）
-    if (cp === 0x301c || cp === 0x2016 || cp === 0x2212 || cp === 0x00a2 || cp === 0x00a3 || cp === 0x00ac) return true;
-    // アクセント付きのラテン文字（× ÷ は CP932 にある）
-    if (cp >= 0x00c0 && cp <= 0x024f && cp !== 0x00d7 && cp !== 0x00f7) return true;
-    return false;
+    if (cp > 0xffff) return true; // 絵文字など（BMP の外は ANSI コードページに無い）
+    // 波ダッシュ・双柱・全角でない負号（CP932 の変換表では ～ ∥ － に当たる別の文字）
+    return cp === 0x301c || cp === 0x2016 || cp === 0x2212;
 }

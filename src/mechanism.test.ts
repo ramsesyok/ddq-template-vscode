@@ -180,10 +180,11 @@ describe('checkFolderPath', () => {
         expect(checkFolderPath(`C:\\${'a'.repeat(198)}`, 'win32')).toMatch(/長すぎます（201 文字/);
     });
 
-    it('Windows では CP932 に無いよくある文字を止め、日本語・全角チルダ・× は通す', () => {
+    it('Windows ではどのコードページにも無いよくある文字を止め、日本語・全角チルダ・アクセント付き文字は通す', () => {
         expect(checkFolderPath('C:\\work\\設計書～第1版×', 'win32')).toBeNull();
+        // CP1252 の環境（CI）では Übung が使える。CP932 では Quarto のエラーに任せる
+        expect(checkFolderPath('C:\\work\\Übung café', 'win32')).toBeNull();
         expect(checkFolderPath('C:\\work\\a〜b', 'win32')).toMatch(/'〜' \(U\+301C\)/);
-        expect(checkFolderPath('C:\\work\\café', 'win32')).toMatch(/U\+00E9/);
         expect(checkFolderPath('C:\\work\\📄', 'win32')).toMatch(/U\+1F4C4/);
         // Windows 以外は UTF-8 のまま渡るので止めない
         expect(checkFolderPath('/work/a〜b', 'linux')).toBeNull();

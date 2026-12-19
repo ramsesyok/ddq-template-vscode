@@ -158,10 +158,11 @@ VSCode 拡張（Marketplace）
 |---|---|
 | `portrait(meta)` | 縦ページの `margin` と `background` |
 | `landscape(meta)` | 横ページの `margin` と `background` |
-| `ipo(meta)` | IPO の `margin` と、使える本体の高さ |
-| `body-width` | 縦ページの本文幅（フィルタの図の幅に使う。§6.4） |
+| `ipo(meta)` | IPO の `margin` と `background`、表番号から IPO 枠の下辺までに使える高さ `height` |
 
-`meta` は `_quarto.yml` の `ddq:` の値（資料番号・改訂記号・`spec`・会社名など）。本体は背景の先頭で開始ページ番号を適用してから、様式の `background` を呼ぶ。
+`meta` は `(title, doc-number, doc-revision, spec, company-ja, company-en)`（`_quarto.yml` の `ddq:` の値と表題）。本体は背景の先頭で開始ページ番号を適用してから、様式の `background` を置く。本文幅は様式から受け取らない（§6.4）。
+
+**実装（2026-12-19、手順 5）:** 既定の様式は `template/page-style-plain.typ`（機構ファイル）、会社様式は `styles/company/page-style.typ`（VSIX から除外）。本体 `lib.typ` は `design-doc(style:)` で様式を受け取り（省くと既定の様式を import して使う）、横ページ・IPO は state 経由で同じ様式を呼ぶ。
 
 ### 6.3 選び方
 
@@ -172,11 +173,13 @@ _quarto.yml に ddq.page-style: page-style.typ がある → #import "/page-styl
 無い                                                 → #import "/_extensions/ddq/page-style-plain.typ" as style
 ```
 
-Typst ではモジュールも値なので `design-doc.with(style: style)` で渡せる。余白の値だけを変えたい人向けに、既定の様式は `ddq.margin` などの YAML も読む。
+Typst ではモジュールも値なので `design-doc.with(style: style)` で渡せる。
+
+**実装:** パスを文字列のままテンプレートに渡すと、Typst の書き出しが `_` などをエスケープしてパスが壊れる（`path must not contain a backslash`）。`typst-book.lua` が `ddq.page-style` を生の Typst（`ddq-page-style`）にして渡し、`typst-show.typ` はそれがあるときだけ import する。無いときは `lib.typ` が既定の様式を使う。余白の値だけを YAML（`ddq.margin` など）で変える仕組みは入れていない（要るなら様式を写して直す）。
 
 ### 6.4 図の幅
 
-フィルタは Typst より前に走るので、様式の `body-width` を直接読めない。次のどちらかにする（§9 U4）。
+フィルタは Typst より前に走るので、様式の `body-width` を直接読めない。次のどちらかにする（§9 U4。**後者に決定**）。
 
 - `_quarto.yml` に `ddq.body-width` を書かせ、フィルタと様式の両方が読む
 - フィルタは幅を % ではなく実寸（mm）で出し、収める処理を Typst 側（`lib.typ`）に移す
@@ -204,8 +207,8 @@ Typst ではモジュールも値なので `design-doc.with(style: style)` で�
 | V1 | VSCode を最小化している・ウィンドウが裏にあるときも Webview で描けるか |
 | V2 | Mac / Linux で描けるか、Remote（SSH・WSL）で書き込みが執筆フォルダに届くか |
 | V3 | 日本語を含む sequence 図の書体の特定と、今の PDF との差を受け入れるか |
-| V4 | 文書枠を外した既定の様式で、横ページ・IPO・自動分割表（`cli/tests/table_pagination.rs` の観点）が崩れないか |
-| V5 | 会社様式を `page-style.typ` に移したとき、今の PDF と頁画像が一致するか（`cli/tests/golden.rs` の頁画像の比較） |
+| V4 | 文書枠を外した既定の様式で、横ページ・IPO・自動分割表（`cli/tests/table_pagination.rs` の観点）が崩れないか。**一部済（2026-12-19）**: 見本（`examples/docs`）が既定の様式で PDF になり、横ページ・IPO のページを目で見た。分割表の観点の試験は無い |
+| V5 | 会社様式を `page-style.typ` に移したとき、今の PDF と頁画像が一致するか（`cli/tests/golden.rs` の頁画像の比較）。**済（2026-12-19）**: 見本の 52 ページを変更前と頁画像で比べ、通常様式・スペック様式とも外枠・資料番号・ページ番号は全ページ一致。違うのは図のある 6 ページで、字下げのある節の小さい図が自然な大きさになった（U4） |
 | V6 | Marketplace の拡張から作った執筆フォルダが、拡張なしの `quarto preview` で表示できるか |
 | V7 | Quarto 2 で Lua フィルタ・テンプレート部品・post-render が動くか（移行ガイドが出てから） |
 
@@ -218,7 +221,7 @@ Typst ではモジュールも値なので `design-doc.with(style: style)` で�
 | U1 | 利用マニュアル・テンプレート設計書（mermaid を含む 12 ファイル）を、リリース CI で PDF にする手段 | 案: CI で `@vscode/test-electron` から拡張の描画コマンドを呼ぶ（拡張の CI はすでに実拡張ホストを動かしている）。または保守者用の描画だけを残す |
 | U2 | 版がずれたときの扱い（止める・警告だけ） | **決定（2026-12-19）**: 止めずに通知だけ。「機構を更新」は別コマンドと通知のボタン。機構が無い・旧 CLI 版（フィルタが `DDQ_BIN` を読む）のときだけ、更新してから続けるかを聞く |
 | U3 | 執筆フォルダのパスの検査（Windows の ANSI コードページに無い文字） | **決定（2026-12-19）**: 制御文字・200 文字超と、どのコードページ（CP932・CP1252）にも無いよくある文字（BMP 外＝絵文字、波ダッシュ U+301C など）だけ拡張で止める（`checkFolderPath`）。正確な判定は Windows API が要るので、残りは Quarto のエラーに任せる |
-| U4 | 図の幅とページ様式の本文幅の受け渡し | §6.4 のどちらか |
+| U4 | 図の幅とページ様式の本文幅の受け渡し | **決定（2026-12-19）**: フィルタは自然幅を mm で渡し、本文幅の 90%（縦横比 1.55 を超える図はさらに絞る）を超えるときだけ `lib.typ` の `show image` が縮める。上限は容器（本文・セル）の幅に対して掛かる。字下げのある節・横ページ・IPO のセルの小さい図は、これまでと違い自然な大きさで出る |
 | U5 | 改訂履歴・ラベル付けの今後 | 見送り（D3）。再開するときは、拡張で書くか CLI を戻すかを決め直す。拡張とは `rev` / `tag` の JSON の契約（`cli/tests/fixtures/contract/`）でつながっていた |
 | U6 | 既存の文書の ` ```plantuml ` | 消すとコードブロックとして表示される。移行の案内（mermaid への書き換えか、SVG を `diagrams/` に置いて画像で参照）を利用マニュアルに書く |
 | U7 | Marketplace の公開の準備 | publisher・PAT・説明文（改訂履歴の記述を外す）・`untrustedWorkspaces` の文言・`check:offline` の対象 |
@@ -244,6 +247,6 @@ Typst ではモジュールも値なので `design-doc.with(style: style)` で�
 2. 拡張に Webview の描画を入れ、キーを `diagrams.json` の契約で試験する（§5.2）… **済**（2026-12-19。`src/mermaid/`。発行への組み込みは 3）
 3. 拡張に作成・機構の更新・発行を入れ、CLI の呼び出しを外す（§4・§7）… **済**（2026-12-19。`src/mechanism.ts`・`src/build.ts`。U2 は「止めずに通知だけ」、U3 は「長さ・制御文字と代表的な文字だけ拡張で止める」に決めた。「図を変換」は Webview で `.mmd` → `.svg` に作り直した。改訂履歴・ラベルはまだ ddq を使う＝4）
 4. 改訂履歴・ラベル付けを外す … **済**（2026-12-19。拡張の画面・コマンド・ddq の起動と同梱・`ddqTemplate.ddqPath`、雛形と見本の `revisions/`、`tag` / `rev` の契約の期待値を消した。残った起動口は `src/runtime/`）
-5. ページ様式を切り出し、会社様式を別に置く（§6）
+5. ページ様式を切り出し、会社様式を別に置く（§6） … **済**（2026-12-19。既定は枠なしの `page-style-plain.typ`、会社様式は `styles/company/`。U4 は実寸で渡す案に決めた）
 6. リリース CI と利用マニュアルを作り直す（U1）
 7. Marketplace に公開する（U7）

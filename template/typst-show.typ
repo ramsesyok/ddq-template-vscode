@@ -1,5 +1,14 @@
 // Forward the resolved Quarto options and the public DDQ settings.
+// ddq.page-style: the page style module, as a path from the writing folder
+// (Typst compiles at the project root). typst-book.lua passes it as raw Typst
+// (ddq-page-style). Without it, lib.typ uses page-style-plain.typ.
+$if(ddq-page-style)$
+#import "/$ddq-page-style$" as ddq-page-style
+$endif$
 #show: design-doc.with(
+$if(ddq-page-style)$
+  style: ddq-page-style,
+$endif$
 $if(title)$
   title: "$title$",
 $endif$

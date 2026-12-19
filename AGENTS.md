@@ -27,6 +27,8 @@ ddq CLI は使わない（Marketplace で配る純粋な拡張）。旧版にあ
 | `src/tableEditor/` | 表エディタ（旧 ddq-table-editor の `src/` をそのまま移したもの） |
 | `template/` | 機構（フィルタ・`lib.typ`・既定のページ様式 `page-style-plain.typ` など）と雛形。拡張に同梱する |
 | `styles/company/` | 会社様式のページ様式（`page-style.typ`）。VSIX には入れない（`.vscodeignore`） |
+| `docs/manual/` | 利用マニュアル（このテンプレートで書いた book）。`npm run manual` で PDF / HTML。VSIX には入れない |
+| `.github/workflows/release.yml` | タグ `v<版>` で検査・本書・VSIX を作り、GitHub Release の下書きに添付する |
 
 ID は `ddqTemplate.*` に統一する（コマンド・設定・viewType）。旧 ID（`ddqRevision.*` /
 `ddqTableEditor.*`）は使わない。
@@ -61,7 +63,7 @@ ID は `ddqTemplate.*` に統一する（コマンド・設定・viewType）。�
 
 参照すべき外部ドキュメント:
 
-- 利用マニュアルの表の章（旧リポジトリの `docs/manual/chapters/`。手順 6 で作り直す）… 執筆者から見た `.tbl` の記法
+- 利用マニュアルの表の章（`docs/manual/chapters/09-table/`）… 執筆者から見た `.tbl` の記法
 - `template/design-doc.lua` … 実際の変換処理。
   `merge_body` と `Div` ハンドラが表エディタの挙動の根拠
 
@@ -148,7 +150,10 @@ div の fence 行・他パート・外側の `.landscape` には触れない。
 ```bash
 npm run verify      # 型検査・テスト・ビルド・オフライン検査・脆弱性検査
 npm run test:host   # 実拡張ホストで表エディタ・mermaid の描画・作成・追加・発行を見る
+npm run manual      # 利用マニュアル（docs/manual）を拡張の発行と同じ経路で PDF / HTML にする（記法・拡張を変えたとき）
 ```
+
+利用マニュアルは機能・記法・手順の正である。コマンド・設定・記法・通知の文言を変えたら、該当する章も直す。
 
 `test:host` の VSCode は「インストール済み → 無ければ `@vscode/test-electron` で取得」の順に決まる。
 発行（PDF / HTML）の確認には Quarto が要る（PATH に無ければその部分を飛ばす。CI は Quarto を入れて回す）。

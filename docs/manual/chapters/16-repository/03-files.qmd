@@ -1,0 +1,20 @@
+## ファイルの役割
+
+::: {.tbl caption="template/ の主なファイル" label="tbl-repo-files" tbl-colwidths="[26,20,54]"}
+| ファイル                | 効く先        | 役割                                                       |
+|-------------------------|---------------|------------------------------------------------------------|
+| `lib.typ`               | PDF           | 様式の本体。採番・目次・表・IPO・横向きの実装               |
+| `page-style-plain.typ`  | PDF           | 既定のページ様式（余白・資料番号・ページ番号）。ページ様式の契約を先頭に書いてある |
+| `numbering.typ`         | PDF           | 数式など Quarto 標準の要素の番号を、book の章番号に合わせる |
+| `typst-template.typ`    | PDF           | Quarto 既定テンプレートの差し替え口。`lib.typ` を取り込む   |
+| `typst-show.typ`        | PDF           | `_quarto.yml` の設定（ページ様式を含む）を様式の引数へ渡す  |
+| `typst-book.lua`        | PDF           | book の章番号・付録の区切りを Typst へ渡す。ページ様式のパスを渡す |
+| `_extension.yml`        | PDF ＋ HTML   | DDQ のプロジェクト型、形式、テンプレートの版               |
+| `design-doc.lua`        | PDF ＋ HTML   | 独自記法（`.tbl` / `.landscape` / `.ipo` / mermaid）の変換。mermaid は拡張が描いたキャッシュを読むだけ |
+| `html-crossref.lua`     | HTML          | 相互参照に図表の ID を残す（後処理が番号を振り直すため）    |
+| `design-doc.css`        | HTML          | HTML の見た目                                               |
+| `postprocess-html.js`   | HTML          | 図表番号を「章.節-連番」に振り直す後処理                    |
+| `mermaid-config.json`   | PDF ＋ HTML   | mermaid の設定（`htmlLabels:false` が必須）                 |
+| `vendor/mermaid.min.js` | PDF ＋ HTML   | mermaid 本体。拡張の Webview で動かして SVG を得る（版固定） |
+| `scaffold/`             | ―            | 設計書リポジトリの雛形（作成・執筆フォルダの追加で展開）    |
+:::

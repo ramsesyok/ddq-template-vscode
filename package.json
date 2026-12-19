@@ -127,6 +127,7 @@
     "watch:webview:tableEditor": "vite build --mode tableEditor --watch",
     "test": "vitest run",
     "test:host": "node tests/host/run.mjs",
+    "manual": "node tests/host/manual.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.webview.json",
     "check:offline": "node scripts/check-offline.mjs",
     "check:audit": "node scripts/check-audit.mjs",

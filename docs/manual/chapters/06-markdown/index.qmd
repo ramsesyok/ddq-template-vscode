@@ -1,0 +1,17 @@
+# 基礎的な Markdown 記法 {#sec-markdown}
+
+本章では、Markdown の基本的な書き方を述べる。Markdown を書いたことがない読者を
+対象とし、本テンプレートで実際に使う範囲に絞って示す。
+
+Markdown をすでに知っている読者は本章を飛ばし、7章以降（テンプレート固有の記法）へ
+進んでよい。
+
+{{< include 01-about.qmd >}}
+
+{{< include 02-basic.qmd >}}
+
+{{< include 03-list.qmd >}}
+
+{{< include 04-block.qmd >}}
+
+{{< include 05-pitfall.qmd >}}

@@ -1,0 +1,10 @@
+# 困ったときは {#sec-trouble}
+
+本章では、よくある症状と対処をまとめる。症状から引けるよう、
+**環境・執筆・出力**の3つに分けて示す。
+
+{{< include 01-env.qmd >}}
+
+{{< include 02-writing.qmd >}}
+
+{{< include 03-build.qmd >}}

@@ -4,7 +4,7 @@
 > 4.0.0-beta3（`c5cd677`）の VSCode 拡張とテンプレートを取り込み、ddq CLI を使わない Marketplace 向けの
 > 拡張として作り直しています。方針は [docs/pure-extension-study.md](docs/pure-extension-study.md)。
 > 拡張の ID は `ramsesyok.ddq-template-vscode` で、旧リポジトリの拡張（`ramsesyok.ddq-template`）とは別物です。
-> 導入の方法（Marketplace）と利用マニュアルは、まだ旧版のままです。
+> Marketplace にはまだ公開していません。リリースの VSIX から入れてください。
 
 設計書テンプレート **design-doc-quarto-template**（略称 ddq）で設計書を書くための VSCode 拡張です。
 Markdown（Quarto）で書いた原稿から、社内様式の PDF とレビュー用の HTML を作ります。
@@ -36,7 +36,7 @@ Markdown（Quarto）で書いた原稿から、社内様式の PDF とレビュ�
 2. 作られた執筆フォルダの `_quarto.yml` で表題・資料番号・会社名・章立てを直し、`chapters/` に原稿を書く
 3. ステータスバーの **`PDF: <執筆フォルダ名>`** を押すと PDF ができます
 
-書き方（記法・表・図の運用）は利用マニュアルを参照してください。
+書き方（記法・表・図の運用）は利用マニュアルを参照してください（リリースに PDF / HTML を添付しています。原稿は `docs/manual/`）。
 
 ## 設計書リポジトリを作る
 

@@ -1,0 +1,42 @@
+## オフライン・閉域環境での準備 {#sec-offline}
+
+社内の閉域網など、インターネットに接続できない環境で出力する場合の手順を示す。
+
+**インストールするのは Quarto・VSCode・DDQ Template だけでよい。** DDQ Template は
+ネットワークに接続しない（mermaid.js・画面の部品もすべて拡張に入っている）。
+
+### 持ち込むもの
+
+::: {.tbl caption="閉域環境へ持ち込むもの" label="tbl-offline" tbl-colwidths="[30,30,40]"}
+| 持ち込むもの              | 入手方法                       | 備考                             |
+|---------------------------|--------------------------------|----------------------------------|
+| Quarto のインストーラ     | 公式サイトからダウンロード     | 全員に必要（typst も同梱）       |
+| VSCode のインストーラ     | 公式サイトからダウンロード     | 全員に必要                       |
+| DDQ Template の VSIX      | リリースページ（`ddq-template-vscode-<版>.vsix`） | 全員に必要 |
+| 本書                      | リリースページ（`ddq-manual-<版>.pdf` / `ddq-manual-html-<版>.zip`） | 読む人に |
+| 設計書リポジトリ          | git clone またはコピー         | 原稿と図                         |
+:::
+
+持ち込む前に、リリースページの `SHA256SUMS.txt` でファイルが壊れていないかを確かめるとよい。
+
+```powershell
+Get-FileHash ddq-template-vscode-0.1.0.vsix -Algorithm SHA256
+```
+
+表示された値が `SHA256SUMS.txt` の同じファイル名の行と一致すればよい。
+
+::: {.callout-note}
+PDF の組版に使う typst と、callout アイコンに使う typst の外部パッケージは、
+どちらも Quarto に同梱されている。したがって閉域環境でも追加の持ち込みは要らない。
+:::
+
+### 持ち込み後の手順
+
+1. Quarto と VSCode をインストールし、DDQ Template を VSIX から入れる（@sec-extension）。
+2. 設計書リポジトリを配置する。パスに使える文字は @sec-ascii-path。
+3. 出力する（@sec-build）。
+
+### 確認
+
+持ち込み先で、まず @sec-setup-common の「導入の確認」を実施する。設計書リポジトリの HTML と PDF が
+出力できれば、環境は正しく整っている。

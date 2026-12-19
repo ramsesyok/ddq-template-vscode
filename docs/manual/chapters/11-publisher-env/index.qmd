@@ -1,0 +1,20 @@
+# 発行者の環境構築 {#sec-publisher-env}
+
+本章では、発行版 PDF・配布 HTML・中間版 PDF を出力するために必要な準備と、
+テンプレートの更新を述べる。@sec-setup-common （基礎的な環境構築）が済んでいることを前提とする。
+
+出力に要るのは **Quarto と DDQ Template 拡張** だけで、どちらも 2章で入っている。
+mermaid 図は DDQ Template が VSCode の中で SVG に描く。**ブラウザも Java も Node.js も要らない。**
+
+::: {.callout-note}
+DDQ Template を入れていれば、執筆者も同じ手順で PDF・配布 HTML を出力できる。
+本書で「発行者」と呼ぶのは役割であって、環境の違いではない（@sec-roles）。
+:::
+
+{{< include 01-need.qmd >}}
+
+{{< include 02-mermaid.qmd >}}
+
+{{< include 03-update.qmd >}}
+
+{{< include 04-offline.qmd >}}

@@ -1,0 +1,78 @@
+## 受け取るものと置き場所 {#sec-place}
+
+### 配られるもの
+
+DDQ Template は VSCode の拡張機能として配る。入れ方は2通りある（@sec-extension）。
+
+::: {.tbl caption="DDQ Template の入手先" label="tbl-release-assets" tbl-colwidths="[30,40,30]"}
+| 入手先 | 中身 | 向いている使い方 |
+|---|---|---|
+| Visual Studio Marketplace | 拡張 DDQ Template（ID `ramsesyok.ddq-template-vscode`） | インターネットにつながる端末。新しい版が出ると自動で更新される |
+| リリースページ（GitHub の Releases） | `ddq-template-vscode-<版>.vsix`（拡張）、`ddq-manual-<版>.pdf`（本書）、`ddq-manual-html-<版>.zip`（本書の HTML）、`SHA256SUMS.txt` | 閉域環境への持ち込み・版の固定 |
+:::
+
+**ふだんの作業は拡張だけで足りる。** テンプレートの様式（機構ファイルの原本）も拡張に入っている。
+
+### 2つの管理対象
+
+本テンプレートでは、**テンプレート（様式の原本）**と**設計書リポジトリ**を
+分けて管理する。テンプレートは DDQ Template 拡張に入っており、設計書リポジトリには
+原本を入れない。
+
+::: {.tbl caption="役割ごとの入手物" label="tbl-place" tbl-colwidths="[14,46,40]"}
+| 役割   | 受け取るもの | 置き場所 |
+|--------|--------------|----------|
+| 発行者 | DDQ Template、本書 | DDQ Template は VSCode に入れる（@sec-extension）。設計書リポジトリは自分で作る（@sec-newdoc） |
+| 執筆者 | 設計書リポジトリ（git）、DDQ Template、本書 | 設計書リポジトリは任意の作業フォルダへ clone する。DDQ Template は VSCode に入れる |
+| 保守者 | テンプレートのリポジトリ | 任意の作業フォルダ |
+:::
+
+執筆者・発行者の手元は次のようになる。
+
+```text
+VSCode
+└── DDQ Template 拡張          … テンプレートの原本入り（場所を意識しなくてよい）
+
+C:\work\
+└── order-design/              … 設計書リポジトリ（git で共有する）
+    └── docs/                  … 執筆フォルダ（原稿。名前は自由）
+```
+
+`C:\work` は例であり、場所は自由である。日本語のフォルダ名でもよい
+（使えない文字は @sec-ascii-path）。
+
+::: {.callout-important}
+設計書リポジトリには様式の原本を入れない。HTML・PDF を出すのに要る**機構ファイル**
+（`_extensions/ddq/` 一式）だけが、設計書リポジトリの作成・更新のときに置かれてコミットされる
+（@sec-doc-repo）。執筆者は clone するだけで原稿を書ける。
+:::
+
+### 入手と配置
+
+1. DDQ Template を VSCode に入れる（@sec-extension）。
+2. 執筆者は、発行者から共有された設計書リポジトリを clone する。
+
+```bat
+git clone <設計書リポジトリのURL>
+```
+
+発行者は設計書リポジトリを自分で作る（@sec-newdoc）。
+
+### 版をそろえる
+
+DDQ Template の版がそのまま**テンプレートの版**である。設計書リポジトリにも、
+どの版のテンプレートで作ったかが記録されている（`<執筆フォルダ>/_extensions/ddq/_extension.yml`）。
+
+Marketplace から入れた拡張は自動で更新されるので、人によって版がずれることがある。
+版が違っても出力は止まらず、通知が出るだけである（@sec-update-doc）。
+機構を拡張の版に合わせるのは発行者の仕事で、執筆者は通知が出ても発行者に任せてよい。
+
+::: {.callout-note}
+VSIX で入れた拡張は**自動更新されない**。新しい版が配られたら、受け取った VSIX を
+同じ手順で入れ直す。版を固定したいチームは、VSIX で配って入れ直す時期を決めるとよい。
+:::
+
+### 配布・持ち出しの単位
+
+閉域環境などへ持ち出すときは、**VSIX と Quarto のインストーラ**を持ち出す（@sec-offline）。
+執筆者の端末に持ち出すのは、VSIX と設計書リポジトリだけでよい。

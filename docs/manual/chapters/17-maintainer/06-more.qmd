@@ -1,0 +1,11 @@
+## 詳細を読む
+
+| 知りたいこと | 参照先 |
+|--------------|--------|
+| 拡張の設計（CLI を外した理由・mermaid の描画・機構の版・ページ様式） | `docs/pure-extension-study.md` |
+| 開発・検証・CI・版 | `DEVELOPMENT.md` |
+| 作業の規約（AI エージェント向けを含む） | `AGENTS.md` |
+| 表エディタの要件 | `tableEditor-requirements.md` |
+| ページ様式の契約 | `template/page-style-plain.typ` の先頭 |
+| リポジトリ構成 | 本書 16章 |
+| 記法の仕様 | 本書 6章〜10章 |

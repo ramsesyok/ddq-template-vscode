@@ -1,0 +1,25 @@
+## 出力経路
+
+出力は PDF と HTML の2経路があり、共通の変換（`design-doc.lua`）を通ったあとで
+分かれる（@fig-pipeline）。
+
+::: {#fig-pipeline}
+
+```mermaid
+flowchart TD
+  Q[.qmd 原稿] --> L[design-doc.lua<br/>独自記法の変換]
+  M[拡張の Webview<br/>mermaid を SVG に描く] -->|図のキャッシュ| L
+  L --> T[typst-template.typ<br/>typst-show.typ]
+  T --> LIB[lib.typ ＋ ページ様式<br/>様式の実装]
+  LIB --> PDF[PDF]
+  L --> H[Quarto HTML]
+  H --> POST[design-doc.css<br/>postprocess-html.js（図表番号の振り直し）]
+  POST --> HTML[配布 HTML]
+```
+
+出力経路
+
+:::
+
+mermaid の図は、Quarto を呼ぶ前に拡張が VSCode の Webview で SVG に描いてキャッシュに置き、
+`design-doc.lua` はそれを画像として読むだけである（拡張の設計は `docs/pure-extension-study.md` §5）。

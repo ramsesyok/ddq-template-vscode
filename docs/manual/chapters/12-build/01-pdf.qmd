@@ -1,0 +1,84 @@
+## PDF を出力する
+
+### 手順
+
+1. VSCode で設計書リポジトリを開き、執筆フォルダの中のファイルを開く。
+2. ステータスバー（画面下）の **`PDF: <執筆フォルダ名>`** を押す。
+   コマンドパレットの **DDQ: PDF を作成**、執筆フォルダの右クリックからでもよい。
+3. 「PDF を作りました」と通知が出たら成功である。**PDF を開く** で表示できる。
+
+初回は少し時間がかかる。2回目以降は図のキャッシュが効くため速くなる。
+
+::: {.callout-note}
+「機構を更新」のボタン付きの通知が出たときは、執筆フォルダの機構ファイルと DDQ Template の
+版が違う（PDF はそのまま作られる）。発行者なら押して更新し、差分をコミットする。執筆者は押さずに
+発行者へ伝える（@sec-update-doc）。「Quarto が見つかりません」と出たときは @sec-quarto-install を見る。
+:::
+
+### 何が行われるか
+
+1. `_extensions/ddq/` の版と機構の内容を拡張と照合する（違えば通知する。@sec-update-doc）。
+2. 本文の ` ```mermaid ` を SVG に描く（描いてある図は描き直さない。@sec-mermaid-setup）。
+3. `quarto render --to ddq-typst` で発行版の PDF を組版する。標準の `{mermaid}` は Quarto が描画する。
+4. 今回作った PDF が `<執筆フォルダ>\design-doc.pdf` に取り出される。
+
+PDF は 2 か所にできる。`_book\<output-file>.pdf` は Quarto が作るもので（`_quarto.yml` の `project:` の
+`output-dir` を変えていればその場所）、名前は
+`_quarto.yml` の `book.output-file`（無ければ `title`）で決まる。**客先へ渡す発行版は
+こちらを使う**（資料番号入りの名前にしておく）。`design-doc.pdf` はそれを拡張が固定名で
+コピーした中間版で、リポジトリにコミットしてレビューの基準にする（@sec-quarto-yml）。
+
+::: {.callout-important}
+同じコマンドで中間版と発行版のどちらも作る。レビュー中にリポジトリへコミットするものを
+**中間版**、承認済みのコミットまたはタグから作って配布するものを**発行版**と呼ぶ。
+ファイル名と内容形式は同じであり、違いは承認状態と配布のタイミングである。
+:::
+
+### 発行版だけの設定
+
+本文の書体と文字サイズ、行間は Quarto の `mainfont`、`fontsize`、`linestretch` で指定できる。
+発行者用のプロファイルを使う場合は、プロファイルの `format:` の下に `ddq-typst:` の設定を書く。
+プロファイルは Quarto 標準の `QUARTO_PROFILE` などで有効にする。
+
+用紙は A4 で、余白・外枠・資料番号・ページ番号はページ様式が決める（@sec-page-style）。
+`papersize`、`margin`、`page-numbering` などページ様式と衝突する値を指定した場合は警告が出て、無視される。
+
+### PDF は必ず `quarto render` 経由で作る
+
+::: {.callout-important}
+中間生成物の `.typ` を取り出して素の `typst compile` に掛けてはならない。
+コールアウトのアイコンがすべて豆腐（□）になる。
+
+アイコンの実体は Quarto 同梱の Font Awesome フォントであり、
+**`quarto render` が Typst に `--font-path` で渡すことで初めて見つかる**。
+OS にインストールされているフォントではない。
+:::
+
+様式付き PDF のビルドは必ず **DDQ: PDF を作成** を使うこと。VSCode の通常の Render は既定の
+HTML を生成する。
+
+どうしても `typst compile` を直接使って様式を試したいときは、フォントの場所を
+明示する。
+
+```bat
+quarto typst compile index.typ out.pdf --font-path "C:\Program Files\Quarto\share\formats\typst\fonts"
+```
+
+出来上がった PDF にアイコンが載ったかは、埋め込みフォントに
+`FontAwesome6Free-Solid` が含まれるかで確認できる。
+
+### 出力を確認する
+
+PDF ができたら、次の点を確認する。
+
+| 観点 | 見るところ |
+|------|------------|
+| 資料番号・ページ番号 | 全ページに出ているか。番号が `_quarto.yml` の設定どおりか |
+| 目次 | ページ番号が本文と一致しているか |
+| 図表番号 | 飛び・重複がないか |
+| 相互参照 | 「?」が残っていないか |
+| 改ページ | 表や図が不自然に割れていないか |
+| 横向きページ | 向きと資料番号の位置が正しいか |
+| mermaid 図 | 図が画像として出ているか（抜けていないか） |
+
+{{< pagebreak >}}

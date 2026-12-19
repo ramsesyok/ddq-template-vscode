@@ -4,7 +4,7 @@
  *
  *   npm run test:host            … 手元でも CI でも同じ
  *
- * VSCode の用意（この順に探す）:
+ * VSCode の用意（vscode.mjs。この順に探す）:
  *   1. 環境変数 `VSCODE_BIN`
  *   2. インストール済みの VSCode（手元の保守者はこれ。**通信しない**）
  *   3. `@vscode/test-electron` でダウンロード（CI 用。`.vscode-test/` に入る）
@@ -15,13 +15,14 @@
  * `--disable-workspace-trust` が要る: 新しいプロファイルだと信頼されていない扱いになり、
  * 拡張が読み込まれない。
  */
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { downloadAndUnzipVSCode, runTests } from '@vscode/test-electron';
+import { runTests } from '@vscode/test-electron';
+
+import { resolveVsCode } from './vscode.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const extensionDevelopmentPath = path.resolve(here, '../..');
@@ -74,30 +75,4 @@ function makeWorkspace(root) {
         '# 概要\n\n導入の本文。\n\n## 目的\n\n目的の本文。\n\n## 対象範囲\n\n範囲の本文。\n'
     );
     return dir;
-}
-
-/** インストール済みの VSCode を優先し、無ければダウンロードする。 */
-async function resolveVsCode() {
-    const candidates = [
-        process.env.VSCODE_BIN,
-        process.platform === 'win32'
-            ? path.join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Microsoft VS Code', 'Code.exe')
-            : undefined,
-        process.platform === 'win32' ? 'C:\\Program Files\\Microsoft VS Code\\Code.exe' : undefined,
-        process.platform === 'darwin'
-            ? '/Applications/Visual Studio Code.app/Contents/MacOS/Electron'
-            : undefined
-    ].filter((p) => typeof p === 'string' && p !== '');
-    for (const candidate of candidates) {
-        if (fs.existsSync(candidate)) return candidate;
-    }
-    try {
-        const which = process.platform === 'win32' ? 'where' : 'which';
-        const found = execFileSync(which, ['code'], { encoding: 'utf8' }).split(/\r?\n/)[0];
-        if (found && fs.existsSync(found)) return found;
-    } catch {
-        /* インストールされていないだけ */
-    }
-    console.log('インストール済みの VSCode が見つからないので、テスト用の VSCode を取得します…');
-    return await downloadAndUnzipVSCode();
 }

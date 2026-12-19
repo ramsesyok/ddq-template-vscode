@@ -27,6 +27,12 @@ ddq CLI を使わない Marketplace 向けの拡張（`ramsesyok.ddq-template-vs
 - PDF の mermaid の図は、フィルタが自然な大きさ（mm）を渡し、本文幅の 90%（縦長の図はさらに絞る）を超えるときだけ Typst 側で縮める
   ようにした（本文幅はページ様式で変わるため）。字下げのある節や横ページの小さい図が、字下げのぶん縮んだり横ページで拡大されたり
   せず、自然な大きさで出る
+- **利用マニュアルをこのリポジトリ（`docs/manual/`）に移し、拡張だけで使う手順に書き直した。** ddq.exe・Edge・PlantUML・
+  改訂履歴の記述を外し、ページ様式・機構の更新・PlantUML の移し方・リリースの手順を足した（17 章。改訂履歴の章と CLI の付録は無い）。
+  `npm run manual` で拡張の発行と同じ経路で PDF / HTML にする
+- **リリース CI を入れた**（`.github/workflows/release.yml`）。タグ `v<版>` で検査・本書・VSIX を作り、GitHub Release の下書きに
+  VSIX・本書（PDF と HTML の zip）・`SHA256SUMS.txt` を添付する。旧版の「はじめかた」スライド（`template/release-guide.typ`）は消した
+- 雛形のおすすめの拡張に DDQ Template（`ramsesyok.ddq-template-vscode`）を足し、雛形の説明から ddq コマンドの記述を外した
 - **見出し・表・図のラベル一覧と改訂履歴を外した**（検討中の機能のため。コマンド「見出し・表・図のラベルを一覧する」
   「新しい改訂を始める」と `revisions/rev-*.yml` の編集画面は無くなった）。雛形の `revisions/` と `index.qmd` の「改訂履歴」の節も
   外した（「改正履歴一覧表」は手で書く表として残る）。ddq は使わなくなったので、設定 `ddqTemplate.ddqPath` も無くなった

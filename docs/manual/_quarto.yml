@@ -1,0 +1,60 @@
+# ============================================================
+#  設計書テンプレート 利用マニュアル（Quarto → PDF / HTML）
+#
+#  本テンプレート自身の使い方を、本テンプレートで書いた文書。
+#  構成の規約は examples/docs/ のサンプルと同じ（1ファイル = 1章、章の中は include で分割）。
+#  様式・変換の原本はリポジトリの template/（拡張に同梱する）。このフォルダの _extensions/ddq/ と
+#  diagrams/mmd-*.svg は発行のたびに拡張が置く写しで、コミットしない（ルートの .gitignore）。
+#
+#  作り方:
+#    - VSCode（この拡張を入れたもの）でリポジトリを開き、docs/manual を右クリック → DDQ: PDF を作成 / HTML を作成
+#    - または、リポジトリのルートで `npm run build && npm run manual`（実拡張ホストで同じコマンドを呼ぶ。
+#      リリース CI もこれを使う）→ docs/manual/design-doc.pdf と docs/manual/_book/index.html
+# ============================================================
+project:
+  type: ddq
+  output-dir: _book
+
+book:
+  title: 設計書テンプレート 利用マニュアル
+  subtitle: Markdown で書いて PDF にする
+  author: テンプレート保守チーム
+  chapters:
+    - index.qmd
+    - chapters/01-overview/index.qmd
+    - chapters/02-setup-common/index.qmd
+    - chapters/03-author-env/index.qmd
+    - chapters/04-authoring-doc/index.qmd
+    - chapters/05-review/index.qmd
+    - chapters/06-markdown/index.qmd
+    - chapters/07-structure/index.qmd
+    - chapters/08-figure/index.qmd
+    - chapters/09-table/index.qmd
+    - chapters/10-ipo/index.qmd
+    - chapters/11-publisher-env/index.qmd
+    - chapters/12-build/index.qmd
+    - chapters/13-trouble/index.qmd
+    - chapters/14-limitations/index.qmd
+    - chapters/15-cheatsheet/index.qmd
+    - chapters/16-repository/index.qmd
+    - chapters/17-maintainer/index.qmd
+
+lang: ja
+
+toc: true
+toc-location: left
+toc-title: 目 次
+toc-depth: 3
+
+format:
+  ddq-html:
+    number-sections: true
+    embed-resources: false
+    grid:
+      sidebar-width: 300px
+      body-width: 1560px
+      margin-width: 60px
+
+ddq:
+  doc-number: MAN-2026-001
+  doc-revision: ""       # 改訂記号（A〜Z / NC）。doc-number の末尾に結合。空=改訂記号なし

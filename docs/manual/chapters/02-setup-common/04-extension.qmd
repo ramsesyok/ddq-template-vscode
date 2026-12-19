@@ -1,0 +1,70 @@
+## VSCode と DDQ Template 拡張 {#sec-extension}
+
+### VSCode の導入
+
+VSCode の公式サイト（<https://code.visualstudio.com/>）からインストーラを
+ダウンロードして実行する。原稿（`.qmd`）はテキストなのでどのエディタでも書けるが、
+本書は VSCode と DDQ Template 拡張を前提として手順を示す。
+
+### DDQ Template 拡張を入れる
+
+**Marketplace から入れる**（インターネットにつながる端末）:
+
+1. VSCode で拡張機能ビューを開く（左端のアイコン、または `Ctrl+Shift+X`）。
+2. 検索欄に **DDQ Template** と入力し、ID が `ramsesyok.ddq-template-vscode` のものをインストールする。
+
+**VSIX から入れる**（閉域環境・版を固定したいとき）:
+
+1. リリースページから `ddq-template-vscode-<版>.vsix` を受け取る。
+2. 拡張機能ビューの右上の **「…」→「VSIX からのインストール…」** を選び、VSIX を指定する。
+
+VSIX はコマンドでも入れられる。
+
+```bat
+code --install-extension ddq-template-vscode-0.1.0.vsix
+```
+
+入ると、コマンドパレット（`Ctrl+Shift+P`）で `DDQ:` と打つとコマンドが並ぶ。
+
+::: {.tbl caption="DDQ Template のコマンド" label="tbl-extension-commands" tbl-colwidths="[38,40,22]"}
+| コマンド | 内容 | 参照 |
+|---|---|---|
+| DDQ: 設計書リポジトリを作成 | 設計書リポジトリを新しく作る | @sec-newdoc |
+| DDQ: 執筆フォルダを追加（文書を増やす） | 設計書リポジトリに 2 つ目以降の文書のフォルダを足す | @sec-newdoc |
+| DDQ: PDF を作成 | `<執筆フォルダ>\design-doc.pdf` を作る | @sec-build |
+| DDQ: HTML を作成 | 配布 HTML（`<執筆フォルダ>\_book\`）を作る | @sec-build |
+| DDQ: 図を変換 | `diagrams/` の `.mmd` を `.svg` にする | @sec-figure |
+| DDQ: 機構を更新 | `_extensions/ddq/` を拡張の版にする | @sec-update-doc |
+| DDQ: 表エディタを開く | 統一テーブルの視覚編集 | @sec-vscode-table-editor |
+:::
+
+- エクスプローラで**執筆フォルダを右クリック**すると、PDF・HTML・図・機構の更新のコマンドが出る
+  （執筆フォルダとその中のフォルダにだけ出る。`chapters` などを右クリックしても、その執筆フォルダに対して働く）。
+- 執筆フォルダの中のファイルを開いていると、**ステータスバー**（画面下）に `PDF: <執筆フォルダ名>`
+  が出る。押すとその執筆フォルダの PDF を作る。
+- 実行中の出力は「出力」パネルの **DDQ** に流れる。進捗の通知から**キャンセル**できる。
+
+::: {.callout-note}
+- **ネットワーク接続は不要**である（完全オフラインで動く）。
+- 信頼されていないフォルダ（制限モード）では動かない。フォルダを開いたときに
+  「このフォルダー内のファイルの作成者を信頼しますか?」と聞かれたら、信頼する。
+- 旧拡張 `ddq-revision` / `ddq-table-editor` が入っていると、アンインストールを案内する通知が出る。
+  機能は DDQ Template に入っているので、案内に従って外す。
+- 以前の版の DDQ Template（ID `ramsesyok.ddq-template`。`ddq.exe` を同梱していたもの）は別の拡張である。
+  同じ名前のコマンドがぶつかるので、拡張機能ビューから自分でアンインストールする。
+:::
+
+### 設定
+
+| 設定 | 内容 |
+|---|---|
+| `ddqTemplate.quartoPath` | `quarto.exe` のパス（またはそのフォルダ）。空なら `PATH` の `quarto` を使う |
+
+ふだんは何も設定しなくてよい。Quarto を入れた直後で `PATH` が反映されていないときなどに使う
+（@sec-quarto-install）。
+
+### Quarto 拡張（任意）
+
+原稿の色分けとプレビューには、Quarto 公式の拡張（ID `quarto.quarto`）が便利である。
+設計書リポジトリを開くと「おすすめの拡張」として案内されるので、そこから入れてよい
+（詳細は @sec-vscode）。DDQ Template の動作には要らない。

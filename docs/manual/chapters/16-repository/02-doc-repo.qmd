@@ -1,0 +1,18 @@
+## 設計書リポジトリ（発行者・執筆者） {#sec-doc-repo}
+
+```text
+order-design/
+├── .gitignore
+├── .gitattributes
+├── .vscode/
+├── README.md
+└── docs/                     … 執筆フォルダ（名前は自由）
+    ├── _quarto.yml           … 章の並び、Quarto と DDQ の設定
+    ├── index.qmd             … 前付け
+    ├── chapters/             … 本文
+    ├── diagrams/             … 静的図と生成 SVG のキャッシュ
+    ├── page-style.typ        … ページ様式（社内の様式を使うときだけ。@sec-page-style）
+    ├── design-doc.pdf        … 中間版 PDF（発行者が更新・コミット）
+    └── _extensions/ddq/      … DDQ の形式、フィルタと様式（コミット）
+        └── _extension.yml    … 拡張の定義と版
+```

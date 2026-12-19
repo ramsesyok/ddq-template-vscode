@@ -35,7 +35,7 @@ ddq CLI を使わない Marketplace 向けの拡張（`ramsesyok.ddq-template-vs
   `npm run manual` で拡張の発行と同じ経路で PDF / HTML にする
 - **リリース CI を入れた**（`.github/workflows/release.yml`）。タグ `v<版>` で検査・本書・VSIX を作り、GitHub Release の下書きに
   VSIX・本書（PDF と HTML の zip）・`SHA256SUMS.txt` を添付する。旧版の「はじめかた」スライド（`template/release-guide.typ`）は消した
-- 会社様式を使う見本の執筆フォルダ `examples/company/` を足した（縦・横・IPO 図のページ。VSIX には入れない）
+- 会社様式を使う見本の執筆フォルダ `examples/company/`（外枠様式）と `examples/company-spec/`（スペック様式）を足した（縦・横・IPO 図のページ。VSIX には入れない）
 - 雛形のおすすめの拡張に DDQ Template（`ramsesyok.ddq-template-vscode`）を足し、雛形の説明から ddq コマンドの記述を外した
 - **見出し・表・図のラベル一覧と改訂履歴を外した**（検討中の機能のため。コマンド「見出し・表・図のラベルを一覧する」
   「新しい改訂を始める」と `revisions/rev-*.yml` の編集画面は無くなった）。雛形の `revisions/` と `index.qmd` の「改訂履歴」の節も

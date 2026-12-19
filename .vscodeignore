@@ -20,3 +20,4 @@ AGENTS.md
 DEVELOPMENT.md
 .gitignore
 examples/company/**
+examples/company-spec/**

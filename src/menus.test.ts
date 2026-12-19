@@ -124,7 +124,8 @@ const PER_FOLDER = [
     'ddqTemplate.html',
     'ddqTemplate.diagrams',
     'ddqTemplate.tags',
-    'ddqTemplate.newRevision'
+    'ddqTemplate.newRevision',
+    'ddqTemplate.update'
 ];
 
 beforeEach(() => {

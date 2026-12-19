@@ -19,8 +19,9 @@
 |---|---|
 | `src/extension.ts` | 入口。機能ごとの `activate*` を呼ぶだけ |
 | `src/legacy.ts` | 旧拡張の検出・アンインストールの案内 |
-| `src/build.ts` `src/folders.ts` `src/quarto.ts` `src/ddq/{locate,lock,version}.ts` | 発行（pdf / html / diagrams）・版不一致の案内と update・執筆フォルダの決定・ステータスバー |
-| `src/ddq/launch.ts` `src/ddq/run.ts` | ddq の起動口（設定の読み取り・起動する ddq の決定・「DDQ」出力チャネル・進捗通知・終了時の後始末）と、子プロセスの起動。発行・作成・追加・改訂が共有する |
+| `src/build.ts` `src/folders.ts` `src/quarto.ts` `src/ddq/{locate,lock,version}.ts` | 発行（pdf / html は図を描いてから `quarto render`。diagrams）・機構の版の通知と「機構を更新」・執筆フォルダの決定・ステータスバー |
+| `src/mechanism.ts` | 機構（`_extensions/ddq/`）の照合・更新、雛形の配置（作成・追加）、執筆フォルダのパスの検査。原本は同梱の `template/` |
+| `src/ddq/launch.ts` `src/ddq/run.ts` | 起動口（設定の読み取り・同梱のテンプレートの場所・起動する ddq の決定・「DDQ」出力チャネル・進捗通知・終了時の後始末）と、子プロセス（ddq・quarto）の起動。発行・作成・追加・改訂が共有する |
 | `src/ddq/contract.ts` | ddq が返す JSON（`tag list` / `rev next`）の形の検査。期待値は `../../cli/tests/fixtures/contract/` |
 | `src/mermaid/` | mermaid の図を Webview で SVG にし、キャッシュ `diagrams/mmd-<キー>.svg` に書く。原稿からの図の取り出しとキーはフィルタと同じ規則（契約 `tests/fixtures/contract/diagrams.json`） |
 | `src/webviewHtml.ts` | Webview の HTML（CSP・nonce・バンドルの URI）と、読ませてよい資産の範囲（`localResourceRoots`）。表エディタとラベル一覧・改訂履歴が共有する |
@@ -44,11 +45,12 @@ ID は `ddqTemplate.*` に統一する（コマンド・設定・viewType）。�
 - `.gitignore` はリポジトリのルートにある（ルートの `/*/.gitignore` 規則でここの `.gitignore` は
   無視される）。`node_modules/` `out/` `*.vsix` はそこで除外済み
 - CI は `.github/workflows/ci.yml`
-- **ddq の終了コード 3 は「執筆フォルダの機構が ddq と一致しない」**（`cli/src/commands/setup.rs` の
-  `TEMPLATE_MISMATCH_EXIT_CODE`）。拡張はこれで update の案内を出すので、どちらかを変えるときは両方を直す
+- 作成・追加・機構の更新・発行（PDF / HTML / 図を変換）は ddq を使わない（`src/mechanism.ts` と `src/build.ts`）。
+  機構の版が拡張と違っても発行は止めない（通知と「機構を更新」だけ。機構が無い・旧 CLI 版のときだけ更新を聞く）。
+  拡張より新しい版の機構は古い版に戻さない
 - ddq は `src/ddq/locate.ts` の解決順（設定 → 同梱 → PATH）でだけ決める。直接 `'ddq'` を起動しない
-- ddq の起動は `src/ddq/launch.ts`（`runWithProgress`・`currentDdq` など）を通す。機能モジュール（build / init / add / 改訂）は
-  互いの画面を import しない。ddq の子プロセスを起動するのは `src/ddq/run.ts` だけ
+- ddq の起動は `src/ddq/launch.ts`（`runWithProgress`・`currentDdq` など）を通す（いまは改訂履歴・ラベルだけ）。機能モジュール（build / init / add / 改訂）は
+  互いの画面を import しない。子プロセス（ddq・quarto）を起動するのは `src/ddq/run.ts` だけ
 - ddq の JSON は `src/ddq/contract.ts`（`parseTagList` / `parseRevNext`）で形を確かめてから使う。`JSON.parse` の結果を
   そのまま型とみなさない。ddq の出力を変えたら `../../cli/tests/fixtures/contract/README.md` の手順で期待値を採り直す
 

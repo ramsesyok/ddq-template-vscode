@@ -132,6 +132,8 @@ export type StreamOptions = {
      * 溜めない（1000 ページ級の文書では Quarto の進捗が長い）。省略すれば何も残さない
      */
     keepLine?: (line: string) => boolean;
+    /** 起動できなかった（ENOENT）ときの説明。省略すれば ddq の設定を案内する */
+    notFound?: string;
 };
 
 /** 実行結果。`code` が null のときは起動できなかったか、止められた。 */
@@ -177,7 +179,7 @@ export function runStreaming(command: string, args: string[], options: StreamOpt
         child.on('error', (e: NodeJS.ErrnoException) => {
             const error =
                 e.code === 'ENOENT'
-                    ? `${command} を実行できません。設定 ddqTemplate.ddqPath に ddq.exe のパスを指定してください。`
+                    ? options.notFound ?? `${command} を実行できません。設定 ddqTemplate.ddqPath に ddq.exe のパスを指定してください。`
                     : e.message;
             finish({ code: null, error });
         });

@@ -51,7 +51,12 @@
       },
       {
         "command": "ddqTemplate.diagrams",
-        "title": "図を変換（diagrams/ の .mmd / .puml → .svg）",
+        "title": "図を変換（diagrams/ の .mmd → .svg）",
+        "category": "DDQ"
+      },
+      {
+        "command": "ddqTemplate.update",
+        "title": "機構を更新（_extensions/ddq/ を拡張の版にする）",
         "category": "DDQ"
       },
       {
@@ -101,6 +106,11 @@
           "command": "ddqTemplate.newRevision",
           "when": "explorerResourceIsFolder && resourcePath in ddqTemplate.writingFolders",
           "group": "ddq@5"
+        },
+        {
+          "command": "ddqTemplate.update",
+          "when": "explorerResourceIsFolder && resourcePath in ddqTemplate.writingFolders",
+          "group": "ddq@6"
         }
       ],
       "editor/context": [

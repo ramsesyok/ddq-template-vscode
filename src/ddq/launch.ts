@@ -6,6 +6,7 @@
  * 互いの画面を import せず、ここを使う。子プロセスの起動そのものは run.ts。
  */
 
+import * as path from 'node:path';
 import * as vscode from 'vscode';
 
 import { locateDdq, type Located } from './locate';
@@ -32,6 +33,14 @@ export function currentDdq(): Located {
     return locateDdq(settings().ddqPath);
 }
 
+let extensionRoot: string | undefined;
+
+/** 同梱のテンプレート（機構ファイルと雛形の原本。`template/`） */
+export function templateDir(): string {
+    if (!extensionRoot) throw new Error('拡張が起動していません');
+    return path.join(extensionRoot, 'template');
+}
+
 let output: vscode.OutputChannel | undefined;
 /** 拡張の終了処理に入ったか。入った後は出力チャネルにも通知にも触れない */
 let closing = false;
@@ -50,6 +59,7 @@ export async function showError(reason: string) {
 /** 拡張の起動時に呼ぶ（終了処理の印を戻す）。出力チャネルはこの起動が持ち、終了で捨てる。 */
 export function activateLaunch(context: vscode.ExtensionContext): void {
     closing = false;
+    extensionRoot = context.extensionUri.fsPath;
     context.subscriptions.push({
         dispose: () => {
             output?.dispose();

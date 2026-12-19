@@ -1,8 +1,8 @@
 /**
- * 既存の設計書リポジトリに執筆フォルダ（2 つ目以降の文書）を足す（`ddq add`）。
+ * 既存の設計書リポジトリに執筆フォルダ（2 つ目以降の文書）を足す（旧 `ddq add`）。
  *
  * 入口はエクスプローラのルートフォルダの右クリック、またはコマンドパレット。
- * 足す場所はワークスペースのルート直下（入れ子に置きたいときはコマンドの `ddq add` を使う）。
+ * 足す場所はワークスペースのルート直下。
  * 設計書リポジトリでない（執筆フォルダが 1 つも無い）ルートには足さず、作成を案内する。
  */
 
@@ -10,11 +10,11 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 
-import { channel, runWithProgress, settings, showError } from './ddq/launch';
+import { channel, showError, templateDir } from './ddq/launch';
 import { tryLock } from './ddq/lock';
 import { QUARTO_CONFIGS, QUARTO_YML, listWritingFolders } from './folders';
-import { validateFolderName, writingFoldersIn } from './init';
-import { envWithQuarto, hasQuarto } from './quarto';
+import { report, validateFolderName, writingFoldersIn } from './init';
+import { checkFolderPath, populate } from './mechanism';
 
 export type AddOutcome = 'ok' | 'failed' | 'cancelled' | 'busy' | 'notRepository';
 
@@ -96,32 +96,26 @@ async function pickRoot(): Promise<string | undefined> {
     return picked?.path;
 }
 
-/**
- * `ddq add <執筆フォルダ>` を走らせる。Quarto が無ければ最後の疎通確認
- * （`quarto render`）を省いて作る（init と同じ）。
- */
+/** 執筆フォルダを足す（雛形と機構。既にあるファイルは上書きしない。mechanism.ts の populate） */
 export async function addWritingFolder(target: string): Promise<AddOutcome> {
     const release = tryLock(target);
     if (!release) {
-        void vscode.window.showInformationMessage(`${path.basename(target)} では ddq を実行中です。`);
+        void vscode.window.showInformationMessage(`${path.basename(target)} では処理を実行中です。`);
         return 'busy';
     }
     try {
-        const env = envWithQuarto(settings().quartoPath);
-        const quarto = await hasQuarto(env);
-        const args = ['add', target, ...(quarto ? [] : ['--no-render'])];
-        const result = await runWithProgress(`執筆フォルダを追加: ${path.basename(target)}`, args, undefined, env);
-        if (result === 'cancelled') return 'cancelled';
-        if (result.code !== 0) {
-            void showError(result.error ?? `ddq add が失敗しました（終了コード ${result.code}）。`);
+        const refused = checkFolderPath(target) ?? checkAddTarget(target);
+        if (refused) {
+            void showError(refused);
             return 'failed';
         }
-        if (!quarto) {
-            channel().appendLine(
-                'Quarto が見つからないので、作成後の確認（quarto render）を省きました。Quarto を入れてから PDF / HTML を作ってください。'
-            );
-        }
+        report(`執筆フォルダを追加: ${target}`, populate(target, templateDir()));
         return 'ok';
+    } catch (e) {
+        const reason = `執筆フォルダを追加できませんでした: ${e instanceof Error ? e.message : String(e)}`;
+        channel().appendLine(reason);
+        void showError(reason);
+        return 'failed';
     } finally {
         release();
     }

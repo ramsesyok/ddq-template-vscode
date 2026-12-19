@@ -14,6 +14,14 @@ ddq CLI を使わない Marketplace 向けの拡張（`ramsesyok.ddq-template-vs
   プレビュー（`quarto preview`）の描き方は変わらない
 - mermaid を VSCode の Webview で SVG にする処理を入れた（`src/mermaid/`。発行への組み込みはまだ）。描いた SVG の先頭に
   `<!-- ddq <版> engine=webview mermaid=<版> vscode=<版> -->` を書き、mermaid か VSCode の版が変われば描き直す
+- **作成・追加・機構の更新・発行を拡張だけで行うようにした（ddq を呼ばない）。** 「PDF を作成」「HTML を作成」は本文の mermaid を
+  Webview で描いてから `quarto render` を走らせる。作成・追加は雛形と機構を置くだけで、最後の `quarto render` の確認はしない
+- 機構（`_extensions/ddq/`）の版が拡張と違っても発行を止めない。通知して「機構を更新」を出す。新しいコマンド「機構を更新」
+  （右クリックにもある）で同梱の版にでき、版が変われば図のキャッシュを捨てる。機構が無い・旧 ddq コマンド用（4.0.0-beta3 まで）の
+  ときは、更新してから続けるかを聞く。拡張より新しい版の機構は戻さない
+- 「図を変換」は `diagrams/` の `.mmd` を Webview で同じ名前の `.svg` にする（`.puml` は対象外）
+- 執筆フォルダのパスに Windows 版 Quarto が扱えない文字（絵文字・波ダッシュ U+301C・アクセント付き文字など）や 200 文字を
+  超える長さがあれば、作成・発行の前に止める
 
 以下は旧リポジトリ（`ramsesyok.ddq-template`）の変更履歴。
 

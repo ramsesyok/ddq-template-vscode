@@ -26,7 +26,6 @@ else process.exit(1);`,
 vi.mock('./locate', () => ({ locateDdq: () => ({ command: process.execPath, source: 'setting' }) }));
 
 import { extensionContext, fake } from '../testing/fakeVscode';
-import { isResultLine } from '../build';
 import { activateLaunch, deactivateLaunch, runWithProgress, showError } from './launch';
 import { liveCount } from './run';
 
@@ -45,7 +44,7 @@ beforeEach(() => {
 
 describe('runWithProgress', () => {
     it('出力は全部チャネルへ流し、結果には結果行だけを残す', async () => {
-        const result = await runWithProgress('HTML を作成', [script, 'html'], dir, process.env, isResultLine);
+        const result = await runWithProgress('HTML を作成', [script, 'html'], dir, process.env, (line) => line.startsWith('OK'));
         if (result === 'cancelled') throw new Error('cancelled');
         expect(result.code).toBe(0);
         expect(result.lines).toEqual(['OK: C:\\docs\\_book\\index.html（直接開くと全文検索は使えません）']);

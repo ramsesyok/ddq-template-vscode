@@ -62,7 +62,7 @@
 #### 準備
 
 1. 写す元の様式を、試しに使う執筆フォルダに置く（例: `page_styles/page-style.typ`）。
-   テンプレートのリポジトリなら見本 `examples/company` を使うとよい（会社様式の 2 つが `page_styles/` に置いてあり、縦・横・IPO 図のページが揃っている）。
+   テンプレートのリポジトリなら見本 `examples/company`（外枠様式）・`examples/company-spec`（スペック様式）を使うとよい（様式が `page_styles/` に置いてあり、縦・横・IPO 図のページが揃っている）。
 2. `_quarto.yml` にパスを書く（@sec-page-style）。
    ```yaml
    ddq:
@@ -137,6 +137,6 @@ place(top + left,
 書き換える前の PDF と並べて、変えたつもりの無いところが動いていないかを確かめる。
 
 会社様式（`styles/page_border/` と `styles/spec_border/` の `page-style.typ`）そのものを直したときは、
-テンプレートのリポジトリで見本 `examples/company/page_styles/` にも写し、`npm run test:host` を流し
+テンプレートのリポジトリで見本（`examples/company/page_styles/`・`examples/company-spec/page_styles/`）にも写し、`npm run test:host` を流し
 （外枠様式・スペック様式で PDF が通るかを見る）、直したファイルを社内で配り直す。
 利用側では、執筆フォルダの様式のファイルを置き換えてコミットする。

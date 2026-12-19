@@ -13,8 +13,8 @@ ddq:
   doc-revision: A
 ```
 
-`page-style` を `page_styles/spec_border.typ` に変えると**スペック様式**（`spec_border`）になり、
-全ページの上部に表題欄（スペック番号・改訂符号）、外枠の下に会社名（`company-ja` / `company-en`）が出る。
+スペック様式（`spec_border`）にすると、全ページの上部に表題欄（スペック番号・改訂符号）、
+外枠の下に会社名（`company-ja` / `company-en`）が出る（見本は `examples/company-spec`）。
 本文は書き直さなくてよい。
 
 ## 改正履歴一覧表 {.unnumbered}

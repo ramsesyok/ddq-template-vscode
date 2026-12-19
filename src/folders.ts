@@ -1,5 +1,5 @@
 /**
- * 執筆フォルダの決定（docs/ddq-template-study.md §6）。
+ * 執筆フォルダの決定。
  *
  * Quarto の設定と、DDQ の拡張または project.type: ddq を持つフォルダを対象にする。
  *

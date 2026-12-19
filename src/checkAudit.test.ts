@@ -48,8 +48,10 @@ function report(...vulns: [string, string][]) {
     });
 }
 
+/** 既定では mermaid のバンドルの監査に「指摘なし」を与える（npm audit を呼ばない） */
 function run(...args: string[]) {
-    const r = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
+    const all = args.includes('--mermaid-report') ? args : [...args, '--mermaid-report', report()];
+    const r = spawnSync(process.execPath, [script, ...all], { encoding: 'utf8' });
     return { code: r.status, out: r.stdout, err: r.stderr };
 }
 
@@ -110,6 +112,28 @@ describe('check-audit（模擬の監査結果）', () => {
         expect(r.err).toContain('npm audit が失敗しました（検査できていません）: request to registry failed');
     });
 
+    it.each([
+        ['dompurify', 'moderate'],
+        ['katex', 'low']
+    ])('同梱の mermaid.min.js に入る %s の指摘（%s）は失敗', (name, severity) => {
+        const r = run('--report', report(), '--bundled', BUNDLED, '--mermaid-report', report([name, severity]));
+        expect(r.code).toBe(1);
+        expect(r.err).toContain(`NG  同梱の mermaid.min.js に入る ${name}（${severity}、<99.0.0）`);
+    });
+
+    it('mermaid のバンドルの指摘も info は参考、無ければ OK', () => {
+        const r = run('--report', report(), '--bundled', BUNDLED, '--mermaid-report', report(['dompurify', 'info']));
+        expect(r.code).toBe(0);
+        expect(r.out).toContain('参考  dompurify（info、<99.0.0） … 同梱の mermaid.min.js');
+        expect(run('--report', report(), '--bundled', BUNDLED).out).toContain('OK  同梱の mermaid.min.js に束ねた依存の指摘 0 件');
+    });
+
+    it('mermaid のバンドルの npm audit が失敗したら、通さない', () => {
+        const r = run('--report', report(), '--bundled', BUNDLED, '--mermaid-report', file({ error: { summary: 'offline' } }));
+        expect(r.code).toBe(1);
+        expect(r.err).toContain('mermaid のバンドルの npm audit が失敗しました（検査できていません）: offline');
+    });
+
     it('バンドルに入るものがライセンス表示の一覧と違えば失敗（表示が古い）', () => {
         const r = run('--report', report(), '--bundled', 'react,react-dom');
         expect(r.code).toBe(1);
@@ -133,7 +157,7 @@ describe('check-audit（実ビルド）', () => {
         expect(r.code).toBe(1);
         expect(r.err).toContain(
             'Webview のバンドルに入るパッケージ（react, react-dom, scheduler）が、ライセンス表示の一覧' +
-                '（cli/tools/third_party.py の EXTENSION_BUNDLED: react, react-dom）と違います'
+                '（tools/third_party.py の EXTENSION_BUNDLED: react, react-dom）と違います'
         );
     });
 });

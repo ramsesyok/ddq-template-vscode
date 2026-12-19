@@ -16,7 +16,7 @@
 | mermaid のテーマ・フォント       | `mermaid-config.json`       | SVG 化とプレビューの共通ソース          |
 | `_quarto.yml` の設定項目の追加   | `typst-show.typ` ＋ `lib.typ` | 引数として渡す                        |
 | 設計書リポジトリの雛形           | `template/scaffold/`        | 作成・執筆フォルダの追加で展開する      |
-| mermaid 本体の版                 | `template/vendor/mermaid.min.js` | 差し替えたら `tests/host/mermaid.mjs` で以前の図と幾何を比べ、`THIRD-PARTY-NOTICES.md` も直す |
+| mermaid 本体の版                 | `tools/mermaid-bundle/`（`template/vendor/mermaid.min.js` を作る） | 作り直したら `tests/host/mermaid.mjs` で以前の図と幾何を比べ、`python tools/third_party.py` で `THIRD-PARTY-NOTICES.md` も作り直す |
 | 作成・発行・mermaid の描画・表エディタ | `src/`              | 設計は `docs/pure-extension-study.md`（表エディタは `tableEditor-requirements.md`） |
 | 本書                             | `docs/manual/`              | 記法を変えたら 6〜10 章もあわせて直す   |
 :::

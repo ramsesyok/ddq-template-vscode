@@ -29,6 +29,7 @@ ddq CLI は使わない（Marketplace で配る純粋な拡張）。旧版にあ
 | `styles/page_border/` `styles/spec_border/` | 会社様式のページ様式（`page-style.typ`）。外枠様式（外枠・資料番号枠）とスペック様式（外枠・表題欄・会社名）。VSIX には入れない（`.vscodeignore`） |
 | `examples/company/` `examples/company-spec/` | 会社様式を使う見本の執筆フォルダ（外枠様式・スペック様式。原稿は同じ）。`page_styles/page_border.typ`・`spec_border.typ` は `styles/` の写し（`src/examples.test.ts` が照合）。VSIX には入れない |
 | `docs/manual/` | 利用マニュアル（このテンプレートで書いた book）。`npm run manual` で PDF / HTML。VSIX には入れない |
+| `tools/` | 同梱の mermaid.min.js の束ね方（`mermaid-bundle/`）と、ライセンス表示 `THIRD-PARTY-NOTICES.md` を作る `third_party.py`（生成物。手で直さない）。VSIX には入れない |
 | `.github/workflows/release.yml` | タグ `v<版>` で検査・本書・VSIX を作り、GitHub Release の下書きに添付する |
 
 ID は `ddqTemplate.*` に統一する（コマンド・設定・viewType）。旧 ID（`ddqRevision.*` /
@@ -191,6 +192,8 @@ pandoc が無い環境では自動スキップし、CI では `REQUIRE_PANDOC=1`
 - `scripts/check-audit.mjs` … 模擬の監査結果（React 一式・本番依存の指摘、npm audit の失敗、バンドルと
   ライセンス表示の一覧の不一致）で exit 1、開発用だけの指摘で exit 0 を `src/checkAudit.test.ts` が見る
 - `pandoc.test.ts` … `REQUIRE_PANDOC=1` かつ pandoc 不在で exit 1 を確認済み
+- `src/thirdPartyNotices.test.ts` … ライセンス表示の入力（`tools/mermaid-bundle/bundled.json` など）を変えて落ちることを確認済み
+- `src/vsixContents.test.ts` … `.vscodeignore` から `tools/**` を外して落ちることを確認済み
 
 ## 品質方針
 

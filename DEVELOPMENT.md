@@ -21,7 +21,7 @@ npm run package     # VSIX を作る（開発・CI 用）
 | `npm run typecheck` | 拡張ホストと Webview の型チェック |
 | `npm run build` | 拡張ホスト（esbuild）と表エディタの Webview（vite。`--mode tableEditor`）のビルド |
 | `npm run check:offline` | 配布物に通信 API・外部 URL が無いことを検査 |
-| `npm run check:audit` | 配布物に入る依存（Webview にバンドルする React 一式と本番依存）の脆弱性（0 件必須）。開発用だけの指摘は参考として表示する。バンドルの中身が `tools/third_party.py` の一覧と違っても落ちる。npm のレジストリに問い合わせる |
+| `npm run check:audit` | 配布物に入る依存（Webview にバンドルする React 一式・本番依存・同梱の mermaid.min.js に束ねた依存）の脆弱性（0 件必須）。開発用だけの指摘は参考として表示する。バンドルの中身が `tools/third_party.py` の一覧と違っても落ちる。npm のレジストリに問い合わせる |
 
 ## ソースの配置
 
@@ -82,6 +82,26 @@ VSCode を起動して、表エディタが開くこと・mermaid を Webview �
 node tests/host/mermaid.mjs              # golden（tests/fixtures/mermaid-golden）と幾何を比べる
 node tests/host/mermaid.mjs examples/docs # 執筆フォルダの図を描く（そのあと quarto render --to ddq-typst で PDF にできる）
 ```
+
+### 同梱の mermaid.min.js とライセンス表示
+
+`template/vendor/mermaid.min.js` は npm の mermaid を、`tools/mermaid-bundle` の `package-lock.json` の依存
+（`package.json` の `overrides` で DOMPurify・KaTeX の版を決める）で束ね直したものです。npm の
+`dist/mermaid.min.js` は公開時の依存を中に固めてあり、依存の修正版を入れられないためです。
+束ねたときに出力に入ったパッケージは `tools/mermaid-bundle/bundled.json` に書かれます。
+
+VSIX に入る第三者のソフトウェア（上の mermaid のバンドルと、表エディタの Webview の React 一式）のライセンス表示
+`THIRD-PARTY-NOTICES.md` は、`tools/third_party.py` が作る生成物です（手で直さない）。拡張本体
+`out/extension.js` は vscode と Node の標準モジュールしか使わないので対象外です。
+
+```bash
+cd tools/mermaid-bundle && npm ci && npm run build   # mermaid.min.js と bundled.json を作り直す（版を変えたとき）
+cd ../.. && python tools/third_party.py              # THIRD-PARTY-NOTICES.md を作り直す（npm ci で本文を取るので通信する）
+```
+
+`THIRD-PARTY-NOTICES.md` の先頭には入力（`mermaid.min.js`・`tools/mermaid-bundle` の lock と `bundled.json`・ルートの
+`package-lock.json`）のハッシュが入ります。どれかを変えて作り直していなければ `src/thirdPartyNotices.test.ts` が落ちます。
+mermaid の版を変えたら、`tests/host/mermaid.mjs` で以前の図と幾何を比べてください。
 
 ## pandoc 連携テスト
 

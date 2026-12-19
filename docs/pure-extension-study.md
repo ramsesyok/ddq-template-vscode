@@ -2,7 +2,9 @@
 
 - 日付: 2026-12-19
 - 対象: テンプレート 4.0.0-beta3（`c5cd677`）
-- 位置づけ: 実装前の検討書。方針は §2 で決めた。設計の細部・検証・未決事項は §5 以降に残す
+- 位置づけ: 作り直しの方針を決めた検討書で、その記録。実装ステップ（§11）の 1〜6 は済んだ（2026-12-19）。
+  §3・§10 の `cli/`・`ddq-release`・旧ワークフローなどは旧リポジトリにあるもので、このリポジトリには無い。
+  いまの作りの正は、コードと AGENTS.md・DEVELOPMENT.md・利用マニュアル（`docs/manual/`）。この文書と食い違えばそちらに従う
 - 経緯: 2026-12-12〜12-19 の相談で、ddq CLI が担っている処理を洗い出し（§3）、Marketplace での配布を前提に方針を決めた。mermaid の描き方は試作で比べた（§5.4。ブランチ `poc/webview-mermaid`）
 
 ---
@@ -224,7 +226,7 @@ Typst ではモジュールも値なので `design-doc.with(style: style)` で�
 | U4 | 図の幅とページ様式の本文幅の受け渡し | **決定（2026-12-19）**: フィルタは自然幅を mm で渡し、本文幅の 90%（縦横比 1.55 を超える図はさらに絞る）を超えるときだけ `lib.typ` の `show image` が縮める。上限は容器（本文・セル）の幅に対して掛かる。字下げのある節・横ページ・IPO のセルの小さい図は、これまでと違い自然な大きさで出る |
 | U5 | 改訂履歴・ラベル付けの今後 | 見送り（D3）。再開するときは、拡張で書くか CLI を戻すかを決め直す。拡張とは `rev` / `tag` の JSON の契約（`cli/tests/fixtures/contract/`）でつながっていた |
 | U6 | 既存の文書の ` ```plantuml ` | 消すとコードブロックとして表示される。移行の案内（mermaid への書き換えか、SVG を `diagrams/` に置いて画像で参照）を利用マニュアル 8 章「PlantUML 図を使っていた文書」に書いた（2026-12-19） |
-| U7 | Marketplace の公開の準備 | publisher・PAT・説明文（改訂履歴の記述を外す）・`untrustedWorkspaces` の文言・`check:offline` の対象 |
+| U7 | Marketplace の公開の準備 | publisher・PAT・説明文・`untrustedWorkspaces` の文言・`check:offline` の対象。2026-12-20: README の冒頭・CHANGELOG を公開向けにし、ライセンス表示を VSIX に入るものだけで作り直した（`tools/third_party.py`・`tools/mermaid-bundle`）。publisher・PAT と、版（0.1.0 は minor が奇数＝プレリリースの規則）の扱いは未決 |
 
 ---
 

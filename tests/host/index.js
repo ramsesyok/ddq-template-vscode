@@ -240,7 +240,7 @@ function writingFolderName() {
 }
 
 /**
- * 設計書リポジトリの作成（ddq-template-study.md §5）。ダイアログは通せないので、
+ * 設計書リポジトリの作成（src/init.ts・src/mechanism.ts）。ダイアログは通せないので、
  * 名前を決めたあとの作成処理を内部コマンドで通す。執筆フォルダ名は非 ASCII にする。
  */
 async function init() {

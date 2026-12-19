@@ -1,6 +1,6 @@
 /**
  * `.tbl` の merge-cols の結合を、テンプレート（design-doc.lua の merge_body）と**同じ期待値**で
- * 確かめる契約試験（GEN-02）。期待値は cli/tests/fixtures/contract/merge-cols.json で、Lua 側は
+ * 確かめる契約試験（GEN-02）。期待値は tests/fixtures/contract/merge-cols.json で、Lua 側は
  * cli/tests/filter_contract.rs が本物のフィルタに同じ原稿を通して確かめる。
  *
  * 表エディタが原稿を開いたときの結合の展開（findEditTarget → expandMergeCols）を通す。

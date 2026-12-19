@@ -14,17 +14,15 @@
   },
   "include": [
     "src/*.ts",
-    "src/ddq/**/*.ts",
+    "src/runtime/**/*.ts",
+    "src/mermaid/**/*.ts",
     "src/testing/**/*.ts",
-    "src/tagging/**/*.ts",
-    "src/revision/**/*.ts",
     "src/tableEditor/*.ts",
     "src/tableEditor/markdown-document/**/*.ts",
     "src/tableEditor/model/**/*.ts",
     "src/tableEditor/formats/**/*.ts"
   ],
   "exclude": [
-    "src/revisionWebview/**",
     "src/tableEditor/webview/**",
     "node_modules",
     "out"

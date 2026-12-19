@@ -13,18 +13,12 @@
     "noEmit": true
   },
   "include": [
-    "src/revisionWebview/**/*.ts",
-    "src/revisionWebview/**/*.tsx",
-    "src/ddq/**/*.ts",
-    "src/tagging/**/*.ts",
-    "src/revision/**/*.ts",
     "src/tableEditor/webview/**/*.ts",
     "src/tableEditor/webview/**/*.tsx",
     "src/tableEditor/model/**/*.ts",
     "src/tableEditor/formats/**/*.ts"
   ],
   "exclude": [
-    "src/ddq/run.ts",
     "src/**/*.test.ts",
     "node_modules",
     "out"

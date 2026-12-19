@@ -14,9 +14,9 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 
-import { channel, currentDdq, settings, showError, templateDir } from './ddq/launch';
-import { tryLock } from './ddq/lock';
-import { runStreaming } from './ddq/run';
+import { channel, isClosing, settings, showError, templateDir } from './runtime/launch';
+import { tryLock } from './runtime/lock';
+import { runStreaming } from './runtime/run';
 import { activeWritingFolder, resolveWritingFolder, watchWritingFolders } from './folders';
 import { type MechanismState, checkFolderPath, checkMechanism, updateMechanism } from './mechanism';
 import { renderMermaid, renderStaticDiagrams } from './mermaid/render';
@@ -62,10 +62,6 @@ export function activateBuild(context: vscode.ExtensionContext) {
 
     context.subscriptions.push(
         vscode.commands.registerCommand('ddqTemplate.internal.showOutput', () => channel().show(true))
-    );
-    // 同梱版のスモーク（tests/host/smoke.mjs）が、どの ddq に決まったかを見る（改訂履歴がまだ ddq を使う）
-    context.subscriptions.push(
-        vscode.commands.registerCommand('ddqTemplate.internal.locate', () => currentDdq())
     );
 
     statusItem = vscode.window.createStatusBarItem('ddqTemplate.pdf', vscode.StatusBarAlignment.Left, 50);
@@ -266,13 +262,16 @@ async function quartoRender(
             const result = await runStreaming('quarto', args, {
                 cwd: folder,
                 env: { ...env, DDQ_RENDER_OUTPUTS: list },
-                onOutput: (text) => out.append(text),
+                // 拡張の終了で止めたときは、捨てた出力チャネルに書かない
+                onOutput: (text) => {
+                    if (!isClosing()) out.append(text);
+                },
                 onSpawn: (c) => {
                     child = c;
                 },
                 notFound: 'quarto を起動できません。設定 ddqTemplate.quartoPath に quarto.exe のパスを指定してください。'
             });
-            if (token.isCancellationRequested) return { kind: 'cancelled' };
+            if (token.isCancellationRequested || isClosing()) return { kind: 'cancelled' };
             if (result.code !== 0) {
                 return {
                     kind: 'failed',

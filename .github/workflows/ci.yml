@@ -65,9 +65,7 @@ jobs:
 
   # 実拡張ホスト（本物の VSCode）での検証。ランナーには VSCode が無いので
   # @vscode/test-electron がテスト用の VSCode を取得する（配布物には入らない devDependency）。
-  # ddq は使わない構成へ移る途中なので、実物の出力を採った golden を返す差し替え（tests/host/fake-ddq.mjs）
-  # で回す。差し替えでは改訂履歴と発行を飛ばす（ログに `--` 行で出る）。
-  # Windows の差し替えは rustc で小さな exe を作る（ランナーに Rust が入っている）。
+  # 発行（mermaid を描いて quarto render → PDF / HTML）まで通すため、Quarto を入れる（手元の版にそろえる）。
   host:
     name: 実拡張ホスト
     runs-on: windows-latest
@@ -79,6 +77,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Quarto を入れる
+        uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: '1.11.9'
       - name: 検証用の VSCode をキャッシュ
         uses: actions/cache@v5
         with:

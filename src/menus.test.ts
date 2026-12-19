@@ -123,8 +123,6 @@ const PER_FOLDER = [
     'ddqTemplate.pdf',
     'ddqTemplate.html',
     'ddqTemplate.diagrams',
-    'ddqTemplate.tags',
-    'ddqTemplate.newRevision',
     'ddqTemplate.update'
 ];
 
@@ -156,7 +154,7 @@ describe('when の評価', () => {
 });
 
 describe('エクスプローラの右クリック', () => {
-    it('執筆フォルダとその配下にだけ発行・ラベル・改訂を出し、ルートにだけ「執筆フォルダを追加」を出す', async () => {
+    it('執筆フォルダとその配下にだけ発行・機構の更新を出し、ルートにだけ「執筆フォルダを追加」を出す', async () => {
         for (const rel of ['docs/_extensions/ddq', 'docs/chapters/01-overview', 'docs/_book/chapters', 'docs/.quarto', 'notes']) mkdir(rel);
         fs.writeFileSync(path.join(root, 'docs', '_quarto.yml'), '');
         fs.writeFileSync(path.join(root, 'docs', '_extensions/ddq/_extension.yml'), 'version: 2.4.6\n');

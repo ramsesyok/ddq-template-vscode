@@ -10,8 +10,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 
-import { channel, showError, templateDir } from './ddq/launch';
-import { tryLock } from './ddq/lock';
+import { channel, showError, templateDir } from './runtime/launch';
+import { tryLock } from './runtime/lock';
 import { QUARTO_CONFIGS, QUARTO_YML, listWritingFolders } from './folders';
 import { report, validateFolderName, writingFoldersIn } from './init';
 import { checkFolderPath, populate } from './mechanism';

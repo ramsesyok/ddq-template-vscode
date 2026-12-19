@@ -2,15 +2,14 @@
 
 ## プロジェクト概要
 
-`design-doc-quarto-template`（ddq）の VSCode 拡張 **ddq-template**。旧 `ddq-revision`（見出し・表・図の
-ラベル付けと改訂履歴）と旧 `ddq-table-editor`（統一テーブル記法 `::: {.tbl …}` の編集。さらに旧名
-`quarto-table-support`）を 1 本に統合したもの。このリポジトリの `extensions/ddq-template/` に置き、
-保守者用の `ddq-release` がリリース一式へ VSIX として同梱する（`../../cli/src/bin/ddq-release/release.rs`）。
+`design-doc-quarto-template`（ddq）の VSCode 拡張 **DDQ Template**（`ramsesyok.ddq-template-vscode`）。
+設計書リポジトリの作成・執筆フォルダの追加・機構（`_extensions/ddq/`）の更新・発行（PDF / HTML / 図を変換）と、
+旧 `ddq-table-editor`（統一テーブル記法 `::: {.tbl …}` の編集。さらに旧名 `quarto-table-support`）を持つ。
+ddq CLI は使わない（Marketplace で配る純粋な拡張）。旧版にあったラベル付け・改訂履歴は見送った。
 
 **設計の正:**
 
-- 拡張全体（統合・ddq の同梱・今後の段階）… [docs/ddq-template-study.md](../../docs/ddq-template-study.md)
-- ラベル一覧・改訂履歴 … [docs/revision-study.md](../../docs/revision-study.md)（§4.4・§5.8）
+- 拡張全体（CLI を外す方針・mermaid の描画・機構の版・実装ステップ）… [docs/pure-extension-study.md](docs/pure-extension-study.md)
 - 表エディタ … [tableEditor-requirements.md](tableEditor-requirements.md)
 
 実装前に該当するものを必ず読むこと。
@@ -19,13 +18,12 @@
 |---|---|
 | `src/extension.ts` | 入口。機能ごとの `activate*` を呼ぶだけ |
 | `src/legacy.ts` | 旧拡張の検出・アンインストールの案内 |
-| `src/build.ts` `src/folders.ts` `src/quarto.ts` `src/ddq/{locate,lock,version}.ts` | 発行（pdf / html は図を描いてから `quarto render`。diagrams）・機構の版の通知と「機構を更新」・執筆フォルダの決定・ステータスバー |
+| `src/build.ts` `src/folders.ts` `src/quarto.ts` | 発行（pdf / html は図を描いてから `quarto render`。diagrams）・機構の版の通知と「機構を更新」・執筆フォルダの決定・ステータスバー |
+| `src/init.ts` `src/add.ts` | 設計書リポジトリの作成・執筆フォルダの追加（ダイアログと案内） |
 | `src/mechanism.ts` | 機構（`_extensions/ddq/`）の照合・更新、雛形の配置（作成・追加）、執筆フォルダのパスの検査。原本は同梱の `template/` |
-| `src/ddq/launch.ts` `src/ddq/run.ts` | 起動口（設定の読み取り・同梱のテンプレートの場所・起動する ddq の決定・「DDQ」出力チャネル・進捗通知・終了時の後始末）と、子プロセス（ddq・quarto）の起動。発行・作成・追加・改訂が共有する |
-| `src/ddq/contract.ts` | ddq が返す JSON（`tag list` / `rev next`）の形の検査。期待値は `../../cli/tests/fixtures/contract/` |
+| `src/runtime/` | 起動口（`launch.ts`: 設定・同梱のテンプレートの場所・「DDQ」出力チャネル・終了時の後始末）、子プロセス（quarto）の起動（`run.ts`）、執筆フォルダごとの実行中フラグ（`lock.ts`）、版の比較（`version.ts`） |
 | `src/mermaid/` | mermaid の図を Webview で SVG にし、キャッシュ `diagrams/mmd-<キー>.svg` に書く。原稿からの図の取り出しとキーはフィルタと同じ規則（契約 `tests/fixtures/contract/diagrams.json`） |
-| `src/webviewHtml.ts` | Webview の HTML（CSP・nonce・バンドルの URI）と、読ませてよい資産の範囲（`localResourceRoots`）。表エディタとラベル一覧・改訂履歴が共有する |
-| `src/activateRevision.ts` `src/ddq/` `src/tagging/` `src/revision/` `src/revisionWebview/` | ラベル一覧・改訂履歴 |
+| `src/webviewHtml.ts` | Webview の HTML（CSP・nonce・バンドルの URI）と、読ませてよい資産の範囲（`localResourceRoots`） |
 | `src/tableEditor/` | 表エディタ（旧 ddq-table-editor の `src/` をそのまま移したもの） |
 
 ID は `ddqTemplate.*` に統一する（コマンド・設定・viewType）。旧 ID（`ddqRevision.*` /
@@ -40,29 +38,17 @@ ID は `ddqTemplate.*` に統一する（コマンド・設定・viewType）。�
   （Marketplace は `-beta3` のような接尾辞を受け付けない。プレリリースは minor を奇数にして `--pre-release` で出す）。
   `src/version.test.ts` が照合する。詳しくは DEVELOPMENT.md の「版」
 - 画面の配色は VSCode のテーマ変数（`--vscode-*`）だけを使う
-- Webview は画面ごとに別の IIFE（`vite build --mode revision` / `--mode tableEditor`）で、
-  出力は `out/webview/<画面>/assets/main.{js,css}`
+- Webview は画面ごとに別の IIFE（いまは `vite build --mode tableEditor` だけ）で、
+  出力は `out/webview/<画面>/assets/main.{js,css}`。mermaid の描画の Webview はバンドルを持たず、
+  同梱の `template/vendor/mermaid.min.js` を読む
 - `.gitignore` はリポジトリのルートにある（ルートの `/*/.gitignore` 規則でここの `.gitignore` は
   無視される）。`node_modules/` `out/` `*.vsix` はそこで除外済み
 - CI は `.github/workflows/ci.yml`
 - 作成・追加・機構の更新・発行（PDF / HTML / 図を変換）は ddq を使わない（`src/mechanism.ts` と `src/build.ts`）。
   機構の版が拡張と違っても発行は止めない（通知と「機構を更新」だけ。機構が無い・旧 CLI 版のときだけ更新を聞く）。
   拡張より新しい版の機構は古い版に戻さない
-- ddq は `src/ddq/locate.ts` の解決順（設定 → 同梱 → PATH）でだけ決める。直接 `'ddq'` を起動しない
-- ddq の起動は `src/ddq/launch.ts`（`runWithProgress`・`currentDdq` など）を通す（いまは改訂履歴・ラベルだけ）。機能モジュール（build / init / add / 改訂）は
-  互いの画面を import しない。子プロセス（ddq・quarto）を起動するのは `src/ddq/run.ts` だけ
-- ddq の JSON は `src/ddq/contract.ts`（`parseTagList` / `parseRevNext`）で形を確かめてから使う。`JSON.parse` の結果を
-  そのまま型とみなさない。ddq の出力を変えたら `../../cli/tests/fixtures/contract/README.md` の手順で期待値を採り直す
-
-## ラベル一覧・改訂履歴
-
-- **qmd を解釈しない。** 文書の走査・ラベルの候補・差分はすべて `ddq` が返す JSON に由来する
-  （同じ解釈を CLI と拡張の 2 か所に持たない）。この機能がやるのは画面と `WorkspaceEdit` だけ
-- **書き戻しは `WorkspaceEdit`。** ddq にファイルを書かせない（Undo が効き、未保存の
-  バッファにも当たるため）
-
-Webview の描画は jsdom のテスト（`src/revisionWebview/*.test.tsx`）で見る。「パネルが真っ白」は
-実拡張ホストの検証でもタブが開くだけで気付けないため。
+- 子プロセス（quarto）を起動するのは `src/runtime/run.ts` だけ（拡張の終了で孫ごと止めるため）。機能モジュール
+  （build / init / add）は互いの画面を import せず、共有するものは `src/runtime/launch.ts` に置く
 
 ## 表エディタ
 
@@ -70,8 +56,8 @@ Webview の描画は jsdom のテスト（`src/revisionWebview/*.test.tsx`）で
 
 参照すべき外部ドキュメント:
 
-- `../../docs/manual/chapters/` の表の章 … 執筆者から見た `.tbl` の記法
-- `../../template/design-doc.lua` … 実際の変換処理。
+- 利用マニュアルの表の章（旧リポジトリの `docs/manual/chapters/`。手順 6 で作り直す）… 執筆者から見た `.tbl` の記法
+- `template/design-doc.lua` … 実際の変換処理。
   `merge_body` と `Div` ハンドラが表エディタの挙動の根拠
 
 ### 設計原則
@@ -147,10 +133,8 @@ div の fence 行・他パート・外側の `.landscape` には触れない。
 - ローカル資産は `webview.asWebviewUri` 経由
 - HTML と `localResourceRoots` は `src/webviewHtml.ts` で作る（資産はそのバンドルの `out/webview/<画面>/` だけ）。画面ごとの
   メッセージの型・モデルはそれぞれの機能に置く
-- Webview から受け取った書き戻しは、送った相手と照合してから当てる。表エディタは編集セッションの番号、ラベル一覧は一覧の
-  取り直しの番号をメッセージに付け、いまのものと違えば書かない。改訂履歴は直した 1 か所と直す前の値を送り、拡張が文書の
-  いまの値と照らしてから、届いた順に 1 つずつ当てる（違えば当てずに画面を文書に戻す。`revision/messages.ts` の `applyChange`）。
-  非同期の結果も、始めたときの対象（パネル・文書・版）と照合する
+- Webview から受け取った書き戻しは、送った相手と照合してから当てる。表エディタは編集セッションの番号をメッセージに付け、
+  いまのものと違えば書かない。非同期の結果も、始めたときの対象（パネル・文書・版）と照合する
 
 ## 検証
 
@@ -158,24 +142,18 @@ div の fence 行・他パート・外側の `.landscape` には触れない。
 
 ```bash
 npm run verify      # 型検査・テスト・ビルド・オフライン検査・脆弱性検査
-npm run test:host   # 実拡張ホストで一覧・書き戻し・Undo・改訂履歴を見る
+npm run test:host   # 実拡張ホストで表エディタ・mermaid の描画・作成・追加・発行を見る
 ```
 
-配布する VSIX は ddq.exe を同梱したもの（`npm run package:win32-x64`。`bin/win32-x64/ddq.exe` は
-`ddq-release` が配る ddq.exe をコピーする。git 管理外）。同梱版は `npm run test:smoke` で、展開した VSIX の中身のまま
-init → html を通して確かめる（CI では release-candidate.yml の verify-vsix が、配る VSIX そのもので。main への push と手動実行）。
-
-`test:host` の VSCode は「インストール済み → 無ければ `@vscode/test-electron` で取得」、
-ddq は「ビルド済み → 無ければ golden を返す差し替え」の順に決まる（このリポジトリの CI は ddq を
-持たないので差し替えで回す）。どちらも開発時だけの
-話で、配布物（VSIX）には入らない。golden を採り直すときは DEVELOPMENT.md を参照。
+`test:host` の VSCode は「インストール済み → 無ければ `@vscode/test-electron` で取得」の順に決まる。
+発行（PDF / HTML）の確認には Quarto が要る（PATH に無ければその部分を飛ばす。CI は Quarto を入れて回す）。
+どちらも開発時だけの話で、配布物（VSIX）には入らない。
 
 UI 以外のロジックにユニットテストを書く。純粋な TypeScript 関数を Webview の外で
 テストすることを優先し、手動 UI テストだけに頼らない。
 
 画面（Webview）は jsdom のテストで、操作がモデルの関数を正しく呼び、結果が表・ツールバー・属性欄・
-プレビューに出て、Apply で何が拡張へ渡るかを見る（改訂履歴は `src/revisionWebview/*.test.tsx`、
-表エディタは `src/tableEditor/webview/TableEditor.test.tsx`）。ボタンや欄を足したら、ここにも操作を足す。
+プレビューに出て、Apply で何が拡張へ渡るかを見る（`src/tableEditor/webview/TableEditor.test.tsx`）。ボタンや欄を足したら、ここにも操作を足す。
 IME の変換と実際の描画位置は jsdom では見られないので、実 Webview で確かめる。
 
 通知・ダイアログ（名前の入力欄・フォルダ選択・通知のボタン）は実拡張ホストでは押せないので、
@@ -191,7 +169,7 @@ pandoc が無い環境では自動スキップし、CI では `REQUIRE_PANDOC=1`
 テンプレート込みの手動確認が要るときは:
 
 ```bash
-"/c/Program Files/Quarto/bin/tools/pandoc.exe" -f markdown -t html --lua-filter=../../template/design-doc.lua sample/tables.qmd
+"/c/Program Files/Quarto/bin/tools/pandoc.exe" -f markdown -t html --lua-filter=template/design-doc.lua sample/tables.qmd
 ```
 
 ### 検査を形骸化させないこと

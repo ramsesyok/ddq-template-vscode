@@ -38,14 +38,6 @@
     },
     {
       "type": "npm",
-      "script": "watch:webview:revision",
-      "label": "npm: watch:webview:revision",
-      "isBackground": true,
-      "problemMatcher": [],
-      "detail": "ラベル一覧・改訂履歴の Webview を監視ビルドする"
-    },
-    {
-      "type": "npm",
       "script": "watch:webview:tableEditor",
       "label": "npm: watch:webview:tableEditor",
       "isBackground": true,

@@ -1,6 +1,6 @@
 /**
  * 子プロセスの起動・出力・終了（run.ts）を**本物の子プロセス**で確かめる（EXT-02）。
- * ddq の代わりに node でスクリプトを走らせ、引数・cwd・PATH の受け渡し、UTF-8 と行の
+ * quarto の代わりに node でスクリプトを走らせ、引数・cwd・PATH の受け渡し、UTF-8 と行の
  * 境目、終了コード、ENOENT、並行実行、取消・拡張の終了で孫まで止まることを見る。
  */
 
@@ -10,7 +10,7 @@ import * as path from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { DdqError, lineSplitter, liveCount, run, runStreaming, stopAll } from './run';
+import { lineSplitter, liveCount, runStreaming, stopAll } from './run';
 
 const node = process.execPath;
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ddq-process-'));
@@ -67,12 +67,6 @@ describe('引数・cwd・環境変数', () => {
         expect(got.path.startsWith('C:\\quarto-test\\bin')).toBe(true);
         expect(seen).toBe(`${result.lines[0]}\n`);
     });
-
-    it('run: JSON の取得も同じ引数・cwd で起動する', async () => {
-        const got = JSON.parse(await run(node, [echo, ...args], cwd));
-        expect(got.argv).toEqual(args);
-        expect(fs.realpathSync(got.cwd)).toBe(fs.realpathSync(cwd));
-    });
 });
 
 describe('出力の境目', () => {
@@ -127,26 +121,26 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 });
 
 describe('終了コードと起動の失敗', () => {
-    it('終了コード 3（機構の不一致）をそのまま返す', async () => {
-        const three = script('three.js', `console.error('Error: 機構が一致しません。ddq update を実行してください'); process.exit(3);`);
+    it('終了コードをそのまま返す', async () => {
+        const three = script('three.js', `console.error('ERROR: compilation failed'); process.exit(3);`);
         const result = await runStreaming(node, [three], { onOutput: () => {} });
         expect(result.code).toBe(3);
-        await expect(run(node, [three])).rejects.toMatchObject({ detail: expect.stringContaining('ddq update') });
     });
 
     it('ENOENT は起動できない理由を返す（reject しない）', async () => {
-        const missing = path.join(dir, 'no-such-ddq.exe');
-        const result = await runStreaming(missing, ['pdf'], { onOutput: () => {} });
+        const missing = path.join(dir, 'no-such-quarto.exe');
+        const result = await runStreaming(missing, ['render'], { onOutput: () => {} });
         expect(result.code).toBeNull();
-        expect(result.error).toMatch(/実行できません.*ddqTemplate\.ddqPath/);
-        await expect(run(missing, ['--version'])).rejects.toBeInstanceOf(DdqError);
+        expect(result.error).toBe(`${missing} を実行できません。`);
+        const told = await runStreaming(missing, ['render'], { onOutput: () => {}, notFound: '設定を確かめてください' });
+        expect(told.error).toBe('設定を確かめてください');
         expect(liveCount()).toBe(0);
     });
 });
 
 describe('並行・取消・拡張の終了', () => {
     // 孫まで止めるのは Windows だけ（killTree が `taskkill /T` を使う。計画 EXT-02 の「取消時の Windows
-    // 子孫終了」）。ほかの OS は変更前と同じく ddq（子）だけを止めるので、孫は確かめずに試験の後で片づける
+    // 子孫終了」）。ほかの OS は子だけを止めるので、孫は確かめずに試験の後で片づける
     const stopsGrandchildren = process.platform === 'win32';
     const settle = async (pids: number[]) => {
         if (stopsGrandchildren) {
@@ -167,7 +161,7 @@ describe('並行・取消・拡張の終了', () => {
 const fs = require('node:fs');
 // 孫（quarto → pandoc / typst の代わり）を起動し、その pid を知らせてから待つ。
 // detached にする: node の子は libuv のジョブオブジェクトに入り、親の node が死ぬと
-// 一緒に消える。それでは「孫まで止めた」ことを確かめられない（実際の ddq → quarto も
+// 一緒に消える。それでは「孫まで止めた」ことを確かめられない（実際の quarto → pandoc も
 // node のジョブには入らない）
 const grandchild = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'ignore', detached: true });
 grandchild.unref();
@@ -205,17 +199,17 @@ setTimeout(() => {}, 60000);`
         expect(liveCount()).toBe(0);
     });
 
-    it('stopAll（拡張の終了）は JSON の実行も長い実行も止める（Windows では孫ごと）', { timeout: 20000 }, async () => {
+    it('stopAll（拡張の終了）は起動中のすべてを止める（Windows では孫ごと）', { timeout: 20000 }, async () => {
         const pidA = path.join(dir, 'grandchild-a.pid');
         const pidB = path.join(dir, 'grandchild-b.pid');
-        const json = run(node, [sleeper, pidA]).catch((e: unknown) => e);
+        const first = runStreaming(node, [sleeper, pidA], { onOutput: () => {} });
         const stream = runStreaming(node, [sleeper, pidB], { onOutput: () => {} });
         await until(() => fs.existsSync(pidA) && fs.existsSync(pidB));
         const grandchildren = [pidA, pidB].map((f) => Number(fs.readFileSync(f, 'utf8')));
         expect(liveCount()).toBe(2);
         stopAll();
         expect(liveCount()).toBe(0);
-        expect(await json).toBeInstanceOf(DdqError);
+        expect((await first).code).not.toBe(0);
         expect((await stream).code).not.toBe(0);
         await settle(grandchildren);
     });

@@ -1,0 +1,46 @@
+# ============================================================
+#  会社様式の見本（外枠・資料番号欄のあるページ様式）
+#
+#  ページ様式に会社様式（page_styles/page-style.typ）を使う設計書の見本である。縦ページ・
+#  横ページ（.landscape）・IPO 図のページで、外枠と資料番号がどう出るかを確かめられる。
+#
+#  page_styles/page-style.typ は styles/company/page-style.typ の写し（同じ内容であることを
+#  src/examples.test.ts が見る）。会社様式は Marketplace に載せないので、このフォルダは VSIX に入れない。
+#  ビルドは VSCode で DDQ: PDF を作成、または `npm run manual -- examples/company`。
+#
+#  spec: true にするとスペック様式（全ページ上部に表題欄、外枠の下に会社名）になる。
+# ============================================================
+project:
+  type: ddq
+  output-dir: _book
+
+book:
+  title: 在庫照会システム 基本設計書
+  subtitle: 会社様式の見本
+  author: 設計チーム
+  output-file: SD-2026-101_在庫照会システム基本設計書
+  chapters:
+    - index.qmd
+    - chapters/01-overview/index.qmd
+    - chapters/02-landscape/index.qmd
+    - chapters/03-ipo/index.qmd
+
+lang: ja
+
+toc: true
+toc-location: left
+toc-title: 目 次
+toc-depth: 3
+
+format:
+  html:
+    number-sections: true
+    embed-resources: false
+
+ddq:
+  page-style: page_styles/page-style.typ   # 会社様式（執筆フォルダからのパス）
+  doc-number: SD-2026-101
+  doc-revision: A        # 改訂記号。資料番号の末尾に付く（SD-2026-101A）
+  spec: false            # true でスペック様式（表題欄・会社名のフッター）
+  company-ja: ソフト開発株式会社
+  company-en: Soft Development Co., Ltd.

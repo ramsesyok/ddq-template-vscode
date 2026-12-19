@@ -21,7 +21,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { downloadAndUnzipVSCode, runTests } from '@vscode/test-electron';
+import { runTests } from '@vscode/test-electron';
+
+import { resolveVsCode } from './vscode.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../..');
@@ -95,13 +97,4 @@ function stripHeader(svg) {
 /** 旧 cli/tests/golden.rs の geometry と同じ: d 属性を除いた数値列 */
 function geometry(svg) {
     return stripHeader(svg).replace(/ d="[^"]*"/g, '').match(/-?[\d.]*\d[\d.]*/g) ?? [];
-}
-
-async function resolveVsCode() {
-    const candidates = [
-        process.env.VSCODE_BIN,
-        process.platform === 'win32' ? path.join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Microsoft VS Code', 'Code.exe') : undefined,
-        process.platform === 'win32' ? 'C:\\Program Files\\Microsoft VS Code\\Code.exe' : undefined
-    ].filter(Boolean);
-    return candidates.find((c) => fs.existsSync(c)) ?? (await downloadAndUnzipVSCode());
 }

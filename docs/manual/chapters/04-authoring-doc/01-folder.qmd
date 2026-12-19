@@ -1,0 +1,64 @@
+## 執筆フォルダの構成 {#sec-folder}
+
+### 全体像
+
+設計書リポジトリと執筆フォルダ（既定名 `docs`）の中身を次に示す。
+
+```text
+order-design/              … 設計書リポジトリ（clone するのはここ）
+├── .gitignore, .gitattributes
+├── .vscode/settings.json  … 日本語を等幅で表示する設定
+├── README.md              … 執筆者向けの入口
+└── docs/                  … 執筆フォルダ
+    ├── _quarto.yml        … 文書の設定（表題・資料番号・章の並び）
+    ├── index.qmd          … 前付け（採番されない章）
+    ├── chapters/          … 本文。章＝フォルダ／節＝サブフォルダ／項＝ファイル
+    ├── diagrams/          … 図の置き場（SVG・mermaid の図のキャッシュ）
+    ├── design-doc.pdf     … 中間版 PDF（発行者が更新する）
+    ├── _extensions/ddq/   … 発行者が配置する版・HTML と PDF の機構
+    └── _book/             … 出力先（生成物）
+```
+
+`_extensions/ddq/` には、版を記録する `_extension.yml` と、二つの出力形式で使う機構がある。
+発行者は **DDQ: 機構を更新** で更新し、フォルダ一式をコミットする。
+
+### 執筆者が触るもの
+
+::: {.tbl caption="編集する場所" label="tbl-edit-where" tbl-colwidths="[34,66]"}
+| 何をしたいか                       | どこを編集するか                     |
+|------------------------------------|--------------------------------------|
+| 本文を書く・直す                   | `chapters/` の中の `.qmd`            |
+| 章を増やす・減らす・並べ替える     | `_quarto.yml` の `chapters:`         |
+| 前付け（改正履歴・用語）を書く     | `index.qmd`                          |
+| 図（画像ファイル）を追加する       | `diagrams/` に置く                   |
+:::
+
+これ以外のファイルは触らなくてよい。
+
+::: {.callout-note}
+表題・資料番号・会社名（`_quarto.yml` の `book:` や `ddq:`）は**発行者が決める設定**である。
+執筆者が変えるものではない（@sec-quarto-yml）。
+:::
+
+::: {.callout-warning}
+機構の原本は DDQ Template 拡張に入っている。`_extensions/ddq/` を手で直すと、次に機構を更新したときに
+戻ってしまう。標準の見た目は `_quarto.yml` から調整でき、PDF の余白・外枠はページ様式で差し替えられる
+（@sec-page-style）。機構そのものの変更は 17章を参照すること。
+:::
+
+### 生成物とバージョン管理
+
+::: {.tbl caption="バージョン管理の対象" label="tbl-vcs" tbl-colwidths="[45,10,45]"}
+| ファイル | 管理 | 備考 |
+|---|:---:|---|
+| `_quarto.yml`・`index.qmd`・`chapters/`・`diagrams/` | ○ | 原稿そのもの |
+| `_extensions/ddq/` | ○ | 発行者が **DDQ: 機構を更新** で配置・更新する |
+| `design-doc.pdf` | ○ | **中間版**。発行者が定期的に更新してコミットする |
+| `_book/` | × | 出力先（生成物） |
+| `diagrams/mmd-*.svg` | × | mermaid の変換キャッシュ |
+:::
+
+除外の設定は設計書リポジトリを作ったときの `.gitignore` に入っているので、執筆者が
+意識する必要はない。
+
+{{< pagebreak >}}

@@ -1,0 +1,11 @@
+# 制限事項 {#sec-limitations}
+
+本章では、本テンプレートで**できないこと**及び**注意して使う必要があること**を
+まとめる。設計や作業計画を立てる段階で把握しておくとよい。
+
+{{< include 01-syntax.qmd >}}
+
+{{< include 02-format.qmd >}}
+
+{{< include 03-operation.qmd >}}
+

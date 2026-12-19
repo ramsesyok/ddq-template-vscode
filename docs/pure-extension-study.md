@@ -218,12 +218,12 @@ Typst ではモジュールも値なので `design-doc.with(style: style)` で�
 
 | # | 内容 | 現時点の扱い |
 |---|---|---|
-| U1 | 利用マニュアル・テンプレート設計書（mermaid を含む 12 ファイル）を、リリース CI で PDF にする手段 | 案: CI で `@vscode/test-electron` から拡張の描画コマンドを呼ぶ（拡張の CI はすでに実拡張ホストを動かしている）。または保守者用の描画だけを残す |
+| U1 | 利用マニュアル・テンプレート設計書（mermaid を含む 12 ファイル）を、リリース CI で PDF にする手段 | **決定（2026-12-19）**: CI で `@vscode/test-electron` から拡張の発行（`ddqTemplate.internal.build` の update → pdf → html）を呼ぶ（`npm run manual` = `tests/host/manual.mjs`）。図のキャッシュはコミットしない。利用マニュアルは `docs/manual/` に移して書き直した。テンプレート設計書（旧 `docs/design/`）は CLI の作りを多く書いているので移していない |
 | U2 | 版がずれたときの扱い（止める・警告だけ） | **決定（2026-12-19）**: 止めずに通知だけ。「機構を更新」は別コマンドと通知のボタン。機構が無い・旧 CLI 版（フィルタが `DDQ_BIN` を読む）のときだけ、更新してから続けるかを聞く |
 | U3 | 執筆フォルダのパスの検査（Windows の ANSI コードページに無い文字） | **決定（2026-12-19）**: 制御文字・200 文字超と、どのコードページ（CP932・CP1252）にも無いよくある文字（BMP 外＝絵文字、波ダッシュ U+301C など）だけ拡張で止める（`checkFolderPath`）。正確な判定は Windows API が要るので、残りは Quarto のエラーに任せる |
 | U4 | 図の幅とページ様式の本文幅の受け渡し | **決定（2026-12-19）**: フィルタは自然幅を mm で渡し、本文幅の 90%（縦横比 1.55 を超える図はさらに絞る）を超えるときだけ `lib.typ` の `show image` が縮める。上限は容器（本文・セル）の幅に対して掛かる。字下げのある節・横ページ・IPO のセルの小さい図は、これまでと違い自然な大きさで出る |
 | U5 | 改訂履歴・ラベル付けの今後 | 見送り（D3）。再開するときは、拡張で書くか CLI を戻すかを決め直す。拡張とは `rev` / `tag` の JSON の契約（`cli/tests/fixtures/contract/`）でつながっていた |
-| U6 | 既存の文書の ` ```plantuml ` | 消すとコードブロックとして表示される。移行の案内（mermaid への書き換えか、SVG を `diagrams/` に置いて画像で参照）を利用マニュアルに書く |
+| U6 | 既存の文書の ` ```plantuml ` | 消すとコードブロックとして表示される。移行の案内（mermaid への書き換えか、SVG を `diagrams/` に置いて画像で参照）を利用マニュアル 8 章「PlantUML 図を使っていた文書」に書いた（2026-12-19） |
 | U7 | Marketplace の公開の準備 | publisher・PAT・説明文（改訂履歴の記述を外す）・`untrustedWorkspaces` の文言・`check:offline` の対象 |
 
 ---
@@ -248,5 +248,5 @@ Typst ではモジュールも値なので `design-doc.with(style: style)` で�
 3. 拡張に作成・機構の更新・発行を入れ、CLI の呼び出しを外す（§4・§7）… **済**（2026-12-19。`src/mechanism.ts`・`src/build.ts`。U2 は「止めずに通知だけ」、U3 は「長さ・制御文字と代表的な文字だけ拡張で止める」に決めた。「図を変換」は Webview で `.mmd` → `.svg` に作り直した。改訂履歴・ラベルはまだ ddq を使う＝4）
 4. 改訂履歴・ラベル付けを外す … **済**（2026-12-19。拡張の画面・コマンド・ddq の起動と同梱・`ddqTemplate.ddqPath`、雛形と見本の `revisions/`、`tag` / `rev` の契約の期待値を消した。残った起動口は `src/runtime/`）
 5. ページ様式を切り出し、会社様式を別に置く（§6） … **済**（2026-12-19。既定は枠なしの `page-style-plain.typ`、会社様式は `styles/company/`。U4 は実寸で渡す案に決めた）
-6. リリース CI と利用マニュアルを作り直す（U1）
+6. リリース CI と利用マニュアルを作り直す（U1）… **済**（2026-12-19。`.github/workflows/release.yml`：タグ `v<版>` で検査・本書（`npm run manual`）・VSIX を作り、GitHub Release の下書きに添付する。利用マニュアルは `docs/manual/`（17 章。改訂履歴の章と CLI の付録を外した）。`template/release-guide.typ` は消した）
 7. Marketplace に公開する（U7）

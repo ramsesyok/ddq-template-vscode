@@ -1,0 +1,69 @@
+## リリースを作る {#sec-release}
+
+配る一式（VSIX・本書）は、タグを push すると CI（`.github/workflows/release.yml`）が作る。
+保守者の手元では作らない。
+
+### 版を上げる
+
+拡張の版（`package.json`）とテンプレートの版（`template/VERSION`）は**同じ値**にする。
+形は数字 3 つ（`major.minor.patch`）だけで、minor が奇数の版はプレリリースとして扱う
+（例: 0.1.x・0.3.x がプレリリース、0.2.0・1.0.0 が正式）。
+
+```bat
+npm version 0.1.1 --no-git-tag-version
+```
+
+あわせて `template/VERSION` を同じ値にし、`CHANGELOG.md` に変更を書く。単体テスト（`src/version.test.ts`）が
+形と一致を照合する。版を上げた変更もプルリクエストで `main` に入れる。
+
+### タグを push する
+
+`main` の、版を上げたコミットにタグ `v<版>` を付けて push する。
+
+```bat
+git tag v0.1.1
+git push origin v0.1.1
+```
+
+### CI が作るもの
+
+タグの push で `release` のワークフローが Windows のランナーで次を行う。
+
+1. タグと `package.json` の版が一致するかを確かめる（違えば止まる）。
+2. `npm run verify` と `npm run test:host`（CI と同じ検査）。
+3. 本書を作る（`npm run manual`。拡張が mermaid を描き、Quarto で PDF・HTML にする）。
+   日本語の書体（`lib.typ` の Meiryo UI・BIZ UDGothic）が無ければ、先に Windows の日本語の追加フォントを入れる。
+4. VSIX を作る（`vsce package`）。
+5. 次の資産と `SHA256SUMS.txt` を、GitHub Release の**下書き**に添付する。
+
+::: {.tbl caption="リリースの資産" label="tbl-release-files" tbl-colwidths="[40,60]"}
+| 資産 | 中身 |
+|---|---|
+| `ddq-template-vscode-<版>.vsix` | 拡張 DDQ Template |
+| `ddq-manual-<版>.pdf` | 本書の PDF |
+| `ddq-manual-html-<版>.zip` | 本書の HTML（`_book` 一式） |
+| `SHA256SUMS.txt` | 上の 3 つの SHA-256 |
+:::
+
+ワークフローを手動で実行したとき（`workflow_dispatch`）と、リリースの仕組みを変えるプルリクエストでは、
+同じものを作って Actions の成果物に残すだけで、Release は作らない。
+
+### 公開する
+
+1. GitHub の Releases で下書きを開き、VSIX を手元の VSCode に入れて動くことを確かめる。
+2. リリースノートを書く。
+   - 主な変更
+   - 既存利用者向けの更新手順（拡張を更新し、**DDQ: 機構を更新** を実行してコミット）
+   - 互換性（機構ファイルに変更があるか。無ければ差分は `_extension.yml` の版だけ）
+3. **Publish release** を押す。プレリリースの版は下書きのときからプレリリースの印が付いている。
+
+::: {.callout-note}
+Visual Studio Marketplace への公開は、同じ VSIX を使う。手順は公開の準備が整ってから本節に足す。
+:::
+
+### 第三者のライセンス表示
+
+VSIX には、Webview にバンドルする React と、`template/vendor/mermaid.min.js` が入る。
+そのライセンス表示 `THIRD-PARTY-NOTICES.md`（リポジトリ直下）は、**依存を変えたとき**に直してコミットする。
+脆弱性検査（`npm run check:audit`）が、バンドルに入るパッケージとライセンス表示の一覧を照合し、
+食い違えば CI が落ちる。

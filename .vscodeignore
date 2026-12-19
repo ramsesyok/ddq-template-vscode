@@ -6,6 +6,7 @@ src/**
 assets/**
 sample/**
 styles/**
+docs/**
 tests/**
 scripts/**
 out/**/*.map

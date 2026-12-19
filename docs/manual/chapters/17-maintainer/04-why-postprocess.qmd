@@ -1,0 +1,8 @@
+## なぜ HTML の番号を後処理で直すのか
+
+ブックの相互参照と章の並びは Quarto が解決する。`html-crossref.lua` は参照先の ID と
+図表番号の置換位置を出力に残す。`postprocess-html.js` は全章の図表番号を確定させ、
+参照元の番号を差し替える。見出し語やリンクは Quarto が設定したものを使う。
+
+後処理は `_extensions/ddq/_extension.yml` に登録され、Quarto 同梱の Deno で動く。
+`quarto preview` で編集した章が生成されるたびに、既存ページも含めて採番と参照を更新する。

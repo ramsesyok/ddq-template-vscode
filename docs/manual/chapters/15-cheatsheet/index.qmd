@@ -1,0 +1,16 @@
+# 記法早見表 {#sec-cheatsheet}
+
+書き方が決まっているときに引くための一覧である。詳細は各章を参照すること。
+
+{{< include 01-structure.qmd >}}
+
+{{< include 02-figure.qmd >}}
+
+{{< include 03-table.qmd >}}
+
+{{< include 04-layout.qmd >}}
+
+{{< include 05-settings.qmd >}}
+
+{{< include 06-command.qmd >}}
+

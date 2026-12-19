@@ -1,0 +1,22 @@
+# テンプレート保守者向け {#sec-maintainer}
+
+本章では、様式そのものを直す**保守者**のための入口と、リリースの作り方を示す。
+仕組みについては「どこを見ればよいか」に絞る。
+
+::: {.callout-important}
+本章の作業は、テンプレートを利用するすべての文書に影響する。利用側のリポジトリで
+`_extensions/ddq/` を直接書き換えると、テンプレートを更新したときに変更が失われる。
+要望は提供元へ差し戻すことが望ましい。様式を変えたいだけなら、ページ様式（@sec-page-style）を使う。
+:::
+
+{{< include 01-pipeline.qmd >}}
+
+{{< include 02-where.qmd >}}
+
+{{< include 03-procedure.qmd >}}
+
+{{< include 04-why-postprocess.qmd >}}
+
+{{< include 05-release.qmd >}}
+
+{{< include 06-more.qmd >}}

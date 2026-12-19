@@ -15,3 +15,8 @@ index.typ
 /examples/*/_extensions/ddq/
 /examples/*/diagrams/mmd-*
 /examples/*/diagrams/puml-*
+
+# ==== 利用マニュアル（docs/manual）。機構と図のキャッシュは発行のたびに拡張が置く ====
+/docs/manual/_extensions/ddq/
+/docs/manual/diagrams/mmd-*
+/docs/manual/.gitignore

@@ -6,14 +6,12 @@
 #  （単一 HTML は図の base64 内包で数十 MB になり実用に耐えないため）。
 #  PDF は従来どおり1ファイルで、章番号・図表番号・相互参照は章をまたいで連続する。
 #
-#  様式・変換の実体は template/（ddq に埋め込まれる原本）にある（執筆者は触らない）。このフォルダに
-#  置かれる design-doc.lua / design-doc.css / postprocess-html.js / mermaid-config.json は
-#  その写しで、setup（発行者）または update-doc が配置する。実際の設計書リポジトリでは
-#  これらはコミット対象になり、ddq が無くても執筆者が HTML を出せる。
-#  HTML と発行 PDF の様式は _extensions/ddq/ にある。
-#  ビルドは `ddq pdf <このフォルダのパス>`（詳細はテンプレート設計書 docs/design/）。
+#  様式・変換の原本はリポジトリの template/（拡張に同梱する）。このフォルダの _extensions/ddq/ と
+#  diagrams/mmd-*.svg は発行のたびに拡張が置く写しで、コミットしない（ルートの .gitignore）。
+#  実際の設計書リポジトリでは _extensions/ddq/ はコミット対象になり、執筆者が Quarto だけで HTML を出せる。
+#  ビルドは VSCode で DDQ: PDF を作成 / HTML を作成、または `npm run manual -- examples/docs`。
 #
-#  注意（book 特有の落とし穴。詳細はテンプレート設計書 docs/design/ 7章）:
+#  注意（book 特有の落とし穴）:
 #   - include のパスは「その章ファイルのあるディレクトリ」基準（入れ子でも同じ）
 #   - chapters に並べたファイルの先頭見出しは h1（章）に昇格される。
 #     長い章を分割するときは章ファイルを1つ立て、そこから include すること。

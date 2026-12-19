@@ -1,0 +1,51 @@
+## 何をどこで直すか {#sec-where}
+
+::: {.tbl caption="調整箇所の対応" label="tbl-maint-where" tbl-colwidths="[34,26,40]"}
+| 直したいもの                     | 直す場所                    | 備考                                   |
+|----------------------------------|-----------------------------|----------------------------------------|
+| 余白・資料番号・ページ番号の位置 | `page-style-plain.typ`      | 既定のページ様式。契約（`portrait` / `landscape` / `ipo`）は先頭 |
+| 会社様式（外枠・資料番号欄・表題欄） | `styles/company/page-style.typ` | 拡張には入れない。直したら社内で配り直す |
+| フォント・文字サイズ             | `lib.typ`                   | 冒頭の「【1】調整パラメータ」に集約     |
+| 章番号・図表番号の書式           | `lib.typ`                   | 採番の実装                             |
+| 番号付きリストの記号             | `lib.typ`                   | `ENUM-NUMBERING`                       |
+| IPO 図の欄割り・横向きの体裁     | `lib.typ`                   | ―                                     |
+| 独自記法の追加・変更             | `design-doc.lua`            | `.tbl` / `.landscape` / `.ipo` / mermaid |
+| HTML の見た目                    | `design-doc.css`            | ―                                     |
+| HTML の図表番号の振り直し        | `postprocess-html.js`       | Quarto の採番より後段で走る必要がある   |
+| mermaid のテーマ・フォント       | `mermaid-config.json`       | SVG 化とプレビューの共通ソース          |
+| `_quarto.yml` の設定項目の追加   | `typst-show.typ` ＋ `lib.typ` | 引数として渡す                        |
+| 設計書リポジトリの雛形           | `template/scaffold/`        | 作成・執筆フォルダの追加で展開する      |
+| mermaid 本体の版                 | `template/vendor/mermaid.min.js` | 差し替えたら `tests/host/mermaid.mjs` で以前の図と幾何を比べ、`THIRD-PARTY-NOTICES.md` も直す |
+| 作成・発行・mermaid の描画・表エディタ | `src/`              | 設計は `docs/pure-extension-study.md`（表エディタは `tableEditor-requirements.md`） |
+| 本書                             | `docs/manual/`              | 記法を変えたら 6〜10 章もあわせて直す   |
+:::
+
+::: {.callout-important}
+`template/` の機構ファイル（`design-doc.lua`・`lib.typ`・`page-style-plain.typ`・`design-doc.css`・
+`postprocess-html.js`・`mermaid-config.json` など）は**設計書リポジトリへ配られる**（コミットされる）。
+これらを直したら版を上げて拡張を出し直し、利用側の発行者に **DDQ: 機構を更新** を依頼する。
+:::
+
+様式の調整パラメータは `template/lib.typ` の冒頭「【1】調整パラメータ」に
+集約してある。まずここを見ればよい。
+
+### ページ様式を作る {#sec-page-style-make}
+
+社内の様式は、ページ様式のファイル（`.typ`）として作り、`styles/` などで配る（@sec-page-style）。
+ページ様式は、次の 3 つの関数を持つ Typst のモジュールである。
+
+::: {.tbl caption="ページ様式の契約" label="tbl-page-style-contract" tbl-colwidths="[30,30,40]"}
+| 関数 | 返すもの | 使われる場所 |
+|---|---|---|
+| `portrait(meta)` | `(margin:, background:)` | 縦ページ（A4 縦） |
+| `landscape(meta)` | `(margin:, background:)` | `.landscape` で囲んだ横ページ（A4 横） |
+| `ipo(meta)` | `(margin:, background:, height:)` | IPO 図のページ（A4 横）。`height` は表番号から IPO 枠の下辺までに使える高さ |
+:::
+
+`meta` は `(title:, doc-number:, doc-revision:, spec:, company-ja:, company-en:)` で、
+`_quarto.yml` の `ddq:` の値が入る。どれを使うかは様式が決める。開始ページ番号（`ddq.page-start`）は
+本体が背景の先頭で適用するので、様式では扱わない。
+
+既定の様式 `template/page-style-plain.typ` を写して書き換えるのが早い。本体の定数を使うときは
+`#import "/_extensions/ddq/lib.typ": JP-SANS` のように名前を絞って import する
+（会社様式 `styles/company/page-style.typ` がその例）。

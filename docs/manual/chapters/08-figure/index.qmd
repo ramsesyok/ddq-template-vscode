@@ -1,0 +1,14 @@
+# 図と相互参照 {#sec-figure}
+
+本章では、図の貼り方と、図表・章節を本文から参照する方法を述べる。
+
+図表番号は「**章.節-連番**」形式（例: 図 3.2-1）で自動採番され、連番は節ごとに
+1 に戻る。**執筆者が番号を書くことはない。**
+
+{{< include 01-image.qmd >}}
+
+{{< include 02-mermaid.qmd >}}
+
+{{< include 03-plantuml-migrate.qmd >}}
+
+{{< include 04-xref.qmd >}}

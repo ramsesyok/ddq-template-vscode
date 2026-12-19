@@ -119,8 +119,31 @@ node tests/host/mermaid.mjs examples/docs # 執筆フォルダの図を描く（
 | 脆弱性検査 | `check:audit`（配布物に入る依存は 0 件必須）と、参考の `npm audit` |
 | VSIX の生成 | 上の 3 つが通ったら `npm run package` し、VSIX を成果物として保存する |
 
-旧リポジトリの CI にあった ddq のビルド・同梱版の確認（`test:smoke`）・配布候補の作成は、ddq を外したので
-ありません。
+旧リポジトリの CI にあった ddq のビルド・同梱版の確認（`test:smoke`）は、ddq を外したのでありません。
+
+## 利用マニュアルとリリース
+
+利用マニュアルの原稿は `docs/manual/`（このテンプレートで書いた book）です。拡張の発行と同じ経路で
+PDF / HTML にします（Quarto が要ります）。
+
+```bash
+npm run build
+npm run manual                    # docs/manual/design-doc.pdf と docs/manual/_book/
+npm run manual -- examples/docs   # ほかの執筆フォルダ
+```
+
+`tests/host/manual.mjs` が VSCode を拡張の開発モードで起動し、`ddqTemplate.internal.build` で機構の更新 → PDF → HTML を
+実行します（mermaid は拡張の Webview が描く）。機構（`_extensions/ddq/`）と図のキャッシュはコミットしません。
+
+リリースは `.github/workflows/release.yml` です。タグ `v<版>` を push すると、Windows のランナーで `verify`・`test:host`・
+本書・VSIX を作り、GitHub Release の**下書き**に VSIX・本書（PDF と HTML の zip）・`SHA256SUMS.txt` を添付します
+（minor が奇数の版はプレリリース）。公開ボタンとリリースノートは保守者です。手順は利用マニュアル 17 章「リリースを作る」。
+
+- 英語版の Windows ランナーには日本語の書体が無いことがあるので、`.github/actions/jp-fonts` が Windows の日本語の
+  追加フォントを入れ（10〜15 分。検査と重ねる）、`scripts/release-assets.mjs check-pdf` が本書の PDF に `lib.typ` の
+  書体（Meiryo UI・BIZ UDGothic）が埋め込まれたかを確かめます（落ちていれば失敗。`src/releaseAssets.test.ts`）
+- 手動実行と、リリースの仕組み（`release.yml`・`docs/manual/` など）を変える PR では、同じものを成果物に残すだけで
+  Release は作りません
 
 ## 版
 

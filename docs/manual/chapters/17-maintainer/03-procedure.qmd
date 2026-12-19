@@ -1,0 +1,41 @@
+## 変更したときの手順
+
+開発の環境（Node.js 22 以上・npm・Quarto）と検証の詳細は、リポジトリの `DEVELOPMENT.md` にある。
+
+1. `template/` または `src/` のファイルを直す。
+2. 一括の検査を流す。型検査・単体テスト・ビルド・オフライン検査・脆弱性検査が通ること。
+
+   ```bat
+   npm run verify
+   ```
+
+3. 実拡張ホストで、表エディタ・mermaid の描画・作成・追加・発行（既定の様式と会社様式）を確かめる。
+
+   ```bat
+   npm run test:host
+   ```
+
+4. サンプル文書と本書を PDF・HTML にし、体裁を確認する（記法の網羅度が高いため、退行を見つけやすい）。
+
+   ```bat
+   npm run manual
+   npm run manual -- examples\docs
+   ```
+
+   様式（`lib.typ`・ページ様式）を直したときは、会社様式でも PDF を作り、直す前の PDF と頁画像で比べる
+   （`DEVELOPMENT.md` の「PDF のページ様式」）。
+
+5. 変更をプルリクエストにし、CI（`.github/workflows/ci.yml`）が通ってから `main` に入れる。
+6. 版を上げてリリースを作る（@sec-release）。
+
+::: {.callout-warning}
+`template/` を直しても、手元の執筆フォルダの `_extensions/ddq/` は自動では変わらない。
+「直したのに変わらない」ときは、まず **DDQ: 機構を更新**（`npm run manual` は毎回更新する）と、
+`npm run build` を忘れていないかを疑う。
+:::
+
+::: {.callout-important}
+`postprocess-html.js` を直したときは、**同じ `_book/` に2回続けて流しても結果が
+変わらないこと**（冪等性）を必ず確認する。この後処理は `quarto preview` が保存の
+たびに呼ぶため、2回目で番号が積み重なると執筆者の画面が壊れる。
+:::

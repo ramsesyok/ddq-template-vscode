@@ -1,13 +1,15 @@
 # {{CONTENT_DIR}}（設計書リポジトリ）
 
 このリポジトリは設計書の原稿である。原稿を書き、HTML で確認するところまでを
-ここだけで行える。**PDF（発行版）は発行者が作る**ので、執筆者の環境には
-Quarto 以外の道具は要らない（Node.js も不要）。
+ここだけで行える。**PDF（発行版）は発行者が作る**（執筆者も VSCode の DDQ Template 拡張があれば
+中間版の PDF を出せる）。Node.js などの道具は要らない。
 
-## 執筆者の準備（初回だけ・2つ）
+## 執筆者の準備（初回だけ）
 
 1. **Quarto** を入れる … <https://quarto.org/docs/get-started/>
 2. **VSCode の Quarto 拡張** を入れる … 拡張機能の検索窓で `Quarto`
+3. （PDF も自分で出すなら）**VSCode の DDQ Template 拡張**（ID `ramsesyok.ddq-template-vscode`）を入れる。
+   入れ方は利用マニュアルの「基礎的な環境構築」
 
 このフォルダを VSCode で開けば、日本語を等幅で表示する設定
 （`.vscode/settings.json`）も自動で効く。
@@ -25,7 +27,7 @@ Quarto 以外の道具は要らない（Node.js も不要）。
 記法は**利用マニュアル**（発行者から配布される PDF / HTML）を参照する。
 
 `{{CONTENT_DIR}}/_extensions/ddq/` には様式の機構が入る。
-テンプレートの更新時に発行者が `ddq update` で入れ替え、差分をコミットする。
+テンプレートの更新時に発行者が DDQ Template 拡張の「DDQ: 機構を更新」で入れ替え、差分をコミットする。
 
 ## 確認する（HTML）
 

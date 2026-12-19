@@ -1,0 +1,20 @@
+## 必要なものの整理
+
+::: {.tbl caption="出力に必要なもの" label="tbl-pub-need" tbl-colwidths="[26,26,48]"}
+| 必要なもの          | 必要になる条件             | 用途                                          |
+|---------------------|----------------------------|-----------------------------------------------|
+| Quarto              | 常に                       | 原稿の変換と組版（typst 同梱）                |
+| DDQ Template 拡張   | 常に                       | テンプレートの原本・mermaid の描画・出力の操作 |
+:::
+
+::: {.callout-note}
+**2章で入れたもの以外に、追加でインストールするものは無い。** mermaid の図は
+DDQ Template が VSCode の画面の中（Webview）で描くので、図を含む文書でも同じである（@sec-mermaid-setup）。
+:::
+
+### VSCode が要る
+
+出力は VSCode の DDQ Template から行う。コマンドラインだけで PDF を作る道具は無い
+（以前の版の `ddq.exe` は廃止した）。mermaid 図を含まない文書なら、執筆フォルダで
+`quarto render --to ddq-typst` を実行しても PDF は作れる。mermaid 図を含む文書では、
+図を描いたキャッシュ（@sec-mermaid-setup）が無いと止まる。

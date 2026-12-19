@@ -1,0 +1,20 @@
+## PlantUML 図を使っていた文書 {#sec-plantuml-migrate}
+
+以前の版のテンプレートでは、` ```plantuml ` のコードフェンスで UML 図を書けた。
+**この版では PlantUML を廃止した。** 描くには PlantUML サーバか Java が要り、
+拡張だけでオフラインに描くことができないためである。
+
+` ```plantuml ` のフェンスが残っている文書を出力すると、図にはならず、
+フェンスの中身がそのままコードとして表示される（出力は止まらない）。
+次のどちらかに書き換える。
+
+::: {.tbl caption="PlantUML 図の移し方" label="tbl-plantuml-migrate" tbl-colwidths="[28,72]"}
+| 方法 | 手順 |
+|---|---|
+| mermaid に書き換える | シーケンス図・クラス図・状態遷移図・ER 図などは mermaid でも書ける（前の節の「主な図の種類」）。` ```mermaid ` のフェンスに書き直す |
+| SVG にして画像で貼る | 手元の PlantUML（または以前の版の環境）で SVG を作って `diagrams/` に置き、`![キャプション](/diagrams/xxx.svg){#fig-xxx}` で貼る。ソース（`.puml`）も `diagrams/` に残しておくとよい |
+:::
+
+どのファイルに残っているかは、VSCode の検索（`Ctrl+Shift+F`）で ` ```plantuml ` を
+探せば分かる。`_quarto.yml` の `ddq.plantuml-server` と `diagrams/puml-*.svg`（以前の版のキャッシュ）は
+使われないので、消してよい。

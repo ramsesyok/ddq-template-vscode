@@ -4,7 +4,7 @@
 #
 # 管理対象（＝コミットする）:
 #   - 本文（_quarto.yml / index.qmd / chapters/ / diagrams/）
-#   - _extensions/ddq/ … 発行者が ddq init・ddq update で配置する機構
+#   - _extensions/ddq/ … 発行者が DDQ Template 拡張（作成・機構を更新）で配置する機構
 #   - design-doc.pdf … 発行者が定期的に作る「中間版」。レビューの基準になるので残す
 
 # ==== ビルド生成物 ====

@@ -1,0 +1,40 @@
+## テンプレートのリポジトリ（保守者）
+
+テンプレートは VSCode 拡張 DDQ Template のリポジトリ（`ddq-template-vscode`）で管理する。
+様式・変換の原本（`template/`）は拡張に同梱して配る。
+
+```text
+ddq-template-vscode/
+├── README.md                … 拡張の使い方（Marketplace の詳細ページに出る）
+├── DEVELOPMENT.md           … 開発・検証・版・リリースの手順（保守者向け）
+├── AGENTS.md                … AI エージェント向けの作業規約
+├── CHANGELOG.md             … 変更履歴
+├── package.json             … 拡張の定義（version は template/VERSION と揃える）
+├── .github/workflows/
+│   ├── ci.yml               … 型検査・テスト・ビルド・オフライン検査・脆弱性検査・実拡張ホスト・VSIX
+│   └── release.yml          … タグ v<版> で VSIX と本書を作り、GitHub Release の下書きを作る
+│
+├── template/                … 様式・変換の原本（拡張に同梱し、執筆フォルダの _extensions/ddq/ へ置く）
+│   ├── VERSION              … テンプレートの版（= 拡張の版）
+│   ├── lib.typ              … 様式の本体（採番・目次・表・IPO・横向き）
+│   ├── page-style-plain.typ … 既定のページ様式（余白・資料番号・ページ番号。ページ様式の契約は先頭）
+│   ├── design-doc.lua ほか  … 変換フィルタ・HTML の後処理・mermaid の設定（03 の表）
+│   ├── vendor/mermaid.min.js … mermaid 本体（版固定。拡張の Webview が読む）
+│   └── scaffold/            … 設計書リポジトリの雛形（作成・執筆フォルダの追加で展開する）
+│
+├── styles/company/          … 会社様式のページ様式（page-style.typ）。拡張には入れず、社内で別に配る
+├── src/                     … 拡張の TypeScript（作成・発行・mermaid の描画・表エディタ）
+├── tests/                   … 実拡張ホストでの検証（tests/host/）と契約・図の比較用の資料
+├── scripts/                 … オフライン検査・脆弱性検査・本書のビルド
+│
+├── docs/
+│   ├── manual/              … 本書（利用マニュアル）の原稿
+│   └── pure-extension-study.md … 拡張の設計の検討（CLI を外す方針・mermaid の描画・ページ様式）
+│
+└── examples/
+    └── docs/                … サンプル文書（受注管理システム 基本設計書。mermaid・IPO 図・表の実例）
+```
+
+`docs/manual/` と `examples/docs/` は、設計書リポジトリの執筆フォルダ（@sec-doc-repo）と
+同じ形をしている。違いは、原本が同じリポジトリの `template/` にあるため、
+**機構ファイルの写しと図のキャッシュを git 管理しない**ことである（ルートの `.gitignore`）。

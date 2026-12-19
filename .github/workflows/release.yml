@@ -1,0 +1,144 @@
+# リリース。タグ v<版> を push すると、検査を通した VSIX と利用マニュアル（PDF・HTML）を作り、
+# GitHub Release の下書きに添付する。公開（Publish release）とリリースノートは保守者が行う
+# （手順は利用マニュアル 17 章「リリースを作る」。設計は docs/pure-extension-study.md §11 の手順 6・U1）。
+#
+# - build: Windows のランナーで npm run verify・test:host（ci.yml と同じ検査）を通し、本書を
+#   npm run manual（実拡張ホストで拡張の「PDF を作成」「HTML を作成」と同じ経路。mermaid は拡張の Webview が描く）で作り、
+#   VSIX を作って、資産と SHA256SUMS.txt を成果物 release-<版> に残す
+# - publish: タグの push のときだけ、その成果物で Release の下書きを作る（minor が奇数の版はプレリリース）
+#
+# 手動実行（workflow_dispatch）と、この仕組みを変える PR では build だけを走らせる（Release は作らない）。
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - .github/actions/jp-fonts/**
+      - scripts/release-assets.mjs
+      - tests/host/manual.mjs
+      - tests/host/manual-index.js
+      - tests/host/vscode.mjs
+      - docs/manual/**
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: VSIX と本書を作る
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+
+      # タグの版と package.json の版（= template/VERSION。src/version.test.ts が照合する）が違えば止める
+      - id: version
+        name: 版を確かめる
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "タグ $GITHUB_REF_NAME と package.json の版 $version が一致しません" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # 手元の検証環境・ci.yml と同じ版
+      - name: Quarto を入れる
+        uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: '1.11.9'
+
+      # 日本語の書体は入れるのに 10〜15 分かかるので、裏で入れ始めて検査と重ね、本書を作る前に待つ
+      - uses: ./.github/actions/jp-fonts
+        with:
+          phase: start
+
+      - run: npm ci
+
+      - name: 検査（型検査・テスト・ビルド・オフライン検査・脆弱性検査）
+        run: npm run verify
+
+      - name: 検証用の VSCode をキャッシュ
+        uses: actions/cache@v5
+        with:
+          path: .vscode-test
+          key: vscode-test-${{ runner.os }}
+
+      - name: 実拡張ホスト
+        run: npm run test:host
+
+      - uses: ./.github/actions/jp-fonts
+        with:
+          phase: wait
+
+      - name: 本書を作る（PDF → HTML）
+        run: npm run manual
+
+      # 書体が別のものに落ちていないか（英語版の Windows では起こりうる）
+      - name: 本書の書体を確かめる
+        run: node scripts/release-assets.mjs check-pdf docs/manual/design-doc.pdf
+
+      - name: VSIX を作る
+        run: npm run package
+
+      - name: 資産を集める
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir release
+          cp "ddq-template-vscode-$VERSION.vsix" release/
+          cp docs/manual/design-doc.pdf "release/ddq-manual-$VERSION.pdf"
+          tar -a -c -f "release/ddq-manual-html-$VERSION.zip" -C docs/manual/_book .
+          node scripts/release-assets.mjs sums release
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: release-${{ steps.version.outputs.version }}
+          path: release/
+          if-no-files-found: error
+
+  publish:
+    name: Release の下書きを作る
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: release-${{ needs.build.outputs.version }}
+          path: release
+
+      - name: SHA-256 の一覧と照合
+        working-directory: release
+        run: sha256sum --check --strict SHA256SUMS.txt
+
+      - name: 下書きを作る
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          minor=$(cut -d. -f2 <<< "$VERSION")
+          pre=()
+          if (( minor % 2 == 1 )); then pre=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" release/* \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --draft "${pre[@]}" \
+            --title "$GITHUB_REF_NAME" \
+            --notes "DDQ Template $VERSION（リリースノートは保守者が書いてから公開する。手順は利用マニュアル 17 章）"

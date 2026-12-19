@@ -13,10 +13,10 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 
-import { channel, showError, templateDir } from './runtime/launch';
+import { channel, reportPlacement, showError, templateDir, validateFolderName, writingFoldersIn } from './runtime/launch';
 import { tryLock } from './runtime/lock';
 import { QUARTO_YML, listWritingFolders } from './folders';
-import { type Placed, checkFolderPath, initRepository } from './mechanism';
+import { checkFolderPath, initRepository } from './mechanism';
 
 /** 「ほぼ空」とみなして、そのまま作ってよい中身（作成は既存ファイルを触らない） */
 const NEGLIGIBLE = new Set(['.git', '.vscode', '.gitignore', '.gitattributes', 'readme.md', 'license', 'license.md']);
@@ -24,17 +24,6 @@ const NEGLIGIBLE = new Set(['.git', '.vscode', '.gitignore', '.gitattributes', '
 /** フォルダの中身の名前から、そのまま作ってよいか。 */
 export function isNearlyEmpty(entries: string[]): boolean {
     return entries.every((name) => NEGLIGIBLE.has(name.toLowerCase()));
-}
-
-/** 執筆フォルダ名・リポジトリ名の検査（区切り文字など + Windows で作れない名前）。null なら可。 */
-export function validateFolderName(name: string): string | null {
-    const trimmed = name.trim();
-    if (trimmed === '') return '名前を入れてください。';
-    if (trimmed === '.' || trimmed === '..') return '. や .. は使えません。';
-    if (/[\\/]/.test(trimmed)) return 'フォルダ名だけを入れてください（区切り文字は使えません）。';
-    if (/[<>:"|?*]/.test(trimmed)) return '< > : " | ? * は使えません。';
-    if (/[. ]$/.test(trimmed)) return '末尾に . や空白は置けません。';
-    return null;
 }
 
 /** 新しく作るリポジトリのフォルダ `target` を使えるか。null なら可（無い・ほぼ空のフォルダ）。 */
@@ -47,12 +36,6 @@ export function checkTarget(target: string): string | null {
     }
     if (!stat.isDirectory()) return `${target} は既にファイルとしてあります。別の名前にしてください。`;
     return isNearlyEmpty(fs.readdirSync(target)) ? null : `${target} は既にあって空ではありません。`;
-}
-
-/** `root` の中（`root` 自身を含む）にある執筆フォルダ。 */
-export function writingFoldersIn(root: string, writingFolders: string[]): string[] {
-    const prefix = root.endsWith(path.sep) ? root : root + path.sep;
-    return writingFolders.filter((dir) => dir === root || dir.startsWith(prefix));
 }
 
 /** 開き直した先で完了の案内を出すための記録 */
@@ -184,7 +167,7 @@ export async function createRepository(repo: string, writingFolder: string): Pro
             return 'failed';
         }
         const placed = initRepository(repo, writingFolder, templateDir());
-        report(`設計書リポジトリを作成: ${repo}`, placed);
+        reportPlacement(`設計書リポジトリを作成: ${repo}`, placed);
         return 'ok';
     } catch (e) {
         const reason = `設計書リポジトリを作れませんでした: ${e instanceof Error ? e.message : String(e)}`;
@@ -194,14 +177,6 @@ export async function createRepository(repo: string, writingFolder: string): Pro
     } finally {
         release();
     }
-}
-
-/** 置いたファイルを出力チャネルに書く（init / add） */
-export function report(title: string, placed: Placed) {
-    const out = channel();
-    out.appendLine(`\n> ${title}`);
-    for (const p of placed.created) out.appendLine(`  作成: ${p}`);
-    for (const p of placed.skipped) out.appendLine(`  既にあるので残しました: ${p}`);
 }
 
 /** 作り終えた案内: `_quarto.yml` を開き、Git の初期化を勧める。 */

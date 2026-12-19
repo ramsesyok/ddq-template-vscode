@@ -10,10 +10,9 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 
-import { channel, showError, templateDir } from './runtime/launch';
+import { channel, reportPlacement, showError, templateDir, validateFolderName, writingFoldersIn } from './runtime/launch';
 import { tryLock } from './runtime/lock';
 import { QUARTO_CONFIGS, QUARTO_YML, listWritingFolders } from './folders';
-import { report, validateFolderName, writingFoldersIn } from './init';
 import { checkFolderPath, populate } from './mechanism';
 
 export type AddOutcome = 'ok' | 'failed' | 'cancelled' | 'busy' | 'notRepository';
@@ -109,7 +108,7 @@ export async function addWritingFolder(target: string): Promise<AddOutcome> {
             void showError(refused);
             return 'failed';
         }
-        report(`執筆フォルダを追加: ${target}`, populate(target, templateDir()));
+        reportPlacement(`執筆フォルダを追加: ${target}`, populate(target, templateDir()));
         return 'ok';
     } catch (e) {
         const reason = `執筆フォルダを追加できませんでした: ${e instanceof Error ? e.message : String(e)}`;

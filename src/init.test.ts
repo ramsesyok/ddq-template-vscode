@@ -6,7 +6,8 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 
-import { checkTarget, isNearlyEmpty, validateFolderName, writingFoldersIn } from './init';
+import { checkTarget, isNearlyEmpty } from './init';
+import { validateFolderName, writingFoldersIn } from './runtime/launch';
 
 describe('checkTarget', () => {
     it('無いフォルダ・ほぼ空のフォルダには作れる', () => {

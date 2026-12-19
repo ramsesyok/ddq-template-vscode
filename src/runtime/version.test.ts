@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { classifyMismatch, compareVersions, parseVersion } from './version';
+import { compareVersions, parseVersion } from './version';
 
 /**
  * template/VERSION に入ったことのある版（`git log -p -- template/VERSION`）を古い順に並べたもの。
@@ -51,34 +51,5 @@ describe('compareVersions', () => {
             expect(compareVersions('3.0.0', bad), bad).toBeUndefined();
         }
         expect(parseVersion(' 3.1.0-pre1\n')).toEqual({ numbers: [3, 1, 0], pre: 1 });
-    });
-});
-
-describe('classifyMismatch', () => {
-    it('文書の方が古ければ update を出す側', () => {
-        expect(classifyMismatch('2.4.4', '2.4.5')).toBe('folder-older');
-        expect(classifyMismatch('3.0.0-pre4', '3.0.0')).toBe('folder-older');
-        expect(classifyMismatch('3.0.0-pre1', '3.0.0-pre4')).toBe('folder-older');
-        expect(classifyMismatch('3.0.0-pre4', '3.0.0-pre10')).toBe('folder-older');
-    });
-
-    it('文書の方が新しければ update を出さない側（降格になる）', () => {
-        expect(classifyMismatch('2.6.0', '2.4.5')).toBe('folder-newer');
-        expect(classifyMismatch('3.0.0', '3.0.0-pre4')).toBe('folder-newer');
-        expect(classifyMismatch('3.0.0-pre4', '3.0.0-pre1')).toBe('folder-newer');
-    });
-
-    it('同じ版なら機構ファイルの改変（短い版も従来どおり同じ版）', () => {
-        expect(classifyMismatch('2.4.5\n', '2.4.5')).toBe('modified');
-        expect(classifyMismatch('3.0.0-pre4', '3.0.0-pre4')).toBe('modified');
-        expect(classifyMismatch('2.4', '2.4.0')).toBe('modified');
-    });
-
-    it('版が分からなければ決めつけない（版ファイルなし・空・不正・ddq の版が不明）', () => {
-        expect(classifyMismatch(undefined, '2.4.5')).toBe('unknown');
-        expect(classifyMismatch('  ', '2.4.5')).toBe('unknown');
-        expect(classifyMismatch('abc', '2.4.5')).toBe('unknown');
-        expect(classifyMismatch('2.4.5', undefined)).toBe('unknown');
-        expect(classifyMismatch('2.4.5', 'abc')).toBe('unknown');
     });
 });

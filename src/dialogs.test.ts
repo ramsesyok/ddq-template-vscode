@@ -33,8 +33,8 @@ const mermaid = vi.hoisted(() => ({
     staticCalls: [] as string[]
 }));
 
-vi.mock('./ddq/run', async (importOriginal) => ({
-    ...(await importOriginal<typeof import('./ddq/run')>()),
+vi.mock('./runtime/run', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('./runtime/run')>()),
     runStreaming: async (
         _command: string,
         args: string[],
@@ -63,8 +63,8 @@ vi.mock('./openFile', () => ({ openWithDefaultApp: vi.fn(async () => undefined) 
 
 import { activateAdd } from './add';
 import { activateBuild } from './build';
-import { activateLaunch } from './ddq/launch';
-import { tryLock } from './ddq/lock';
+import { activateLaunch } from './runtime/launch';
+import { tryLock } from './runtime/lock';
 import { activateInit } from './init';
 import { EXTENSION_DIR, bundledVersion, checkMechanism, updateMechanism } from './mechanism';
 import { openWithDefaultApp } from './openFile';

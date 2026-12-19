@@ -52,8 +52,7 @@ describe('Webview の器', () => {
             enableScripts: true,
             localResourceRoots: [{ path: '/ext/out/webview/tableEditor' }]
         });
-        expect(webviewOptions(ext, 'revision').localResourceRoots).toEqual([bundleRoot(ext, 'revision')]);
-        expect(bundleRoot(ext, 'revision')).toEqual({ path: '/ext/out/webview/revision' });
+        expect(bundleRoot(ext, 'tableEditor')).toEqual({ path: '/ext/out/webview/tableEditor' });
     });
 
     it('表エディタの HTML は共通化する前と同じ', () => {
@@ -62,12 +61,10 @@ describe('Webview の器', () => {
         );
     });
 
-    it('ラベル一覧・改訂履歴の HTML は共通化する前と同じ（data-view で画面を切り替える）', () => {
-        for (const view of ['tags', 'revision']) {
-            expect(masked(webviewHtml(webview, ext, 'revision', { title: 'DDQ', view }))).toBe(
-                shape('revision', 'DDQ', `<body data-view="${view}">`)
-            );
-        }
+    it('view を渡すと <body data-view> に入れる', () => {
+        expect(masked(webviewHtml(webview, ext, 'tableEditor', { title: 'DDQ', view: 'x' }))).toBe(
+            shape('tableEditor', 'DDQ', '<body data-view="x">')
+        );
     });
 
     it('CSP は通信を許さず、スクリプトとスタイルは同じ nonce で、開くたびに変わる', () => {
@@ -89,10 +86,9 @@ describe('Webview の器', () => {
         const before = read();
         noteReady('tableEditor');
         noteReady('tableEditor');
-        noteReady('revision');
-        expect(read()).toEqual({ ...before, tableEditor: before.tableEditor + 2, revision: before.revision + 1 });
+        expect(read()).toEqual({ ...before, tableEditor: before.tableEditor + 2 });
         // 返した値を書き換えても数には響かない
-        read().tags = 99;
-        expect(read().tags).toBe(before.tags);
+        read().tableEditor = 99;
+        expect(read().tableEditor).toBe(before.tableEditor + 2);
     });
 });

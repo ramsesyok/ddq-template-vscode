@@ -32,7 +32,7 @@ function option(name) {
 }
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const VIEWS = ['revision', 'tableEditor'];
+const VIEWS = ['tableEditor'];
 const THIRD_PARTY = option('--third-party') ?? join(root, 'tools', 'third_party.py');
 /** これ以上の重さの指摘を失敗にする（従来の --audit-level=low と同じ。info は参考） */
 const FAILING = new Set(['low', 'moderate', 'high', 'critical']);

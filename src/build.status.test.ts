@@ -67,9 +67,9 @@ vi.mock('./folders', () => ({
     resolveWritingFolder: async () => undefined,
     watchWritingFolders: () => undefined
 }));
-vi.mock('./ddq/launch', () => ({
+vi.mock('./runtime/launch', () => ({
     channel: () => ({ appendLine() {}, show() {} }),
-    currentDdq: () => ({ command: 'ddq', source: 'path' }),
+    isClosing: () => false,
     settings: () => ({ quartoPath: '' }),
     showError: async () => undefined,
     templateDir: () => '/template'
@@ -87,7 +87,7 @@ vi.mock('./mermaid/render', () => ({
         })
 }));
 // Quarto は成果物の一覧に、執筆フォルダの design-doc.pdf そのものを書く（取り出しのコピーが要らない）
-vi.mock('./ddq/run', async () => {
+vi.mock('./runtime/run', async () => {
     const fs = await import('node:fs');
     return {
         runStreaming: async (_c: string, _a: string[], o: { env: NodeJS.ProcessEnv }) => {
@@ -96,7 +96,7 @@ vi.mock('./ddq/run', async () => {
         }
     };
 });
-vi.mock('./ddq/lock', () => ({ tryLock: () => () => undefined }));
+vi.mock('./runtime/lock', () => ({ tryLock: () => () => undefined }));
 vi.mock('./quarto', () => ({ envWithQuarto: () => ({}), hasQuarto: async () => true }));
 vi.mock('./openFile', () => ({ openWithDefaultApp: async () => undefined }));
 

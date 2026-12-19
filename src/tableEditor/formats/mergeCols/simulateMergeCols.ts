@@ -20,7 +20,7 @@ export type MergeColsAttr =
 
 /**
  * `merge-cols` 属性を `design-doc.lua` の `.tbl` の Div と同じく読む
- * （cli/tests/fixtures/contract/merge-cols.json が両方を同じ期待値で確かめる）:
+ * （tests/fixtures/contract/merge-cols.json が両方を同じ期待値で確かめる）:
  * - 無い・空 … 結合しない
  * - `"all"`（小文字そのまま。大文字や後ろの空白は別の値）… 全列
  * - それ以外 … 中の数字の並び（1 始まりの列番号）。数字が無ければ解釈できない値で、Lua は警告して結合しない

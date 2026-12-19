@@ -1,24 +1,17 @@
-# ddq と VSCode 拡張の契約試験の期待値（QA-01）
+# 拡張とフィルタの取り決めの期待値（QA-01）
 
-ddq（Rust）が出し、拡張（TypeScript）が読むものの期待値を、両方の試験が**同じファイル**から読む。
-片方だけ直すと、もう片方の試験が落ちる。
+拡張（TypeScript）とフィルタ（Lua）が同じ規則で扱うものの期待値。
 
 | ファイル | 中身 | 読む試験 |
 |---|---|---|
-| `manuscript.json` | 最小原稿。日本語・サロゲートペア（𠮷）・結合文字（か＋濁点）・BOM・CRLF・include・`.tbl`・`.ipo`・パイプ表・ラベル無しの図 | 下の全部 |
-| `tag-list.json` | `ddq tag list <docs> --json`（`folder` は `{{FOLDER}}`） | `cli/tests/contract.rs`、`extensions/ddq-template/src/ddq/contract.test.ts` |
-| `tag-list.2.4.4.json` | 2.4.4 の同じ出力。`edit.original` が無い旧版の形（一覧は出せるが書き戻しは拒否する） | `contract.test.ts` |
-| `tag-applied.json` | `ddq tag apply <docs> --all` の後の各ファイル。拡張が同じ編集指示を当てた結果とも一致する（BOM の扱いは文字コード層の違いなので除いて比べる） | 両方 |
-| `rev-next.json` | Git 管理下で `ddq rev next <docs> --json` | 両方 |
-| `cli.json` | 終了コード・結果行（`OK ->` / `OK:` / `警告:`）・エラー行 | 両方（`OK ->` / `OK:` は `cli/tests/e2e.rs`） |
+| `diagrams.json` | 図のキャッシュ（GEN-02）。mermaid の原稿 → フィルタが受け取るコード → キー。SVG の先頭コメントでの照合と、先頭に書く 1 行の形（PlantUML の項目は旧版の記録として残っている。読む試験は無い） | `src/mermaid/plan.test.ts`（拡張が原稿から取り出すコードとキーが、フィルタと同じになること） |
+| `merge-cols.json` | `.tbl` の merge-cols の結合（GEN-02）。原稿とボディ行ごとの rowspan | `src/tableEditor/formats/mergeCols/contract.test.ts` |
+| `chapters.json` | `_quarto.yml` の章の並び（GEN-01・H-01）。`postprocess-html.js` が本の順に番号を振るときの並び | いまは無い（旧 CLI の `cli/tests/filter_contract.rs` が読んでいた。HTML の番号付けの試験を足すときに使う） |
 
-| `diagrams.json` | 図のキャッシュ（GEN-02）。mermaid は原稿 → フィルタが受け取るコード → キー、PlantUML は図＋共通設定 → サーバに送るソース → キー。SVG の先頭コメントでの照合（`fresh` / `pumlEnv`）と、先頭に書く 1 行の形 | `cli/src/mermaid/prerender.rs`・`cli/src/plantuml/mod.rs` の単体試験、`cli/tests/filter_contract.rs`（本物の design-doc.lua） |
-| `merge-cols.json` | `.tbl` の merge-cols の結合（GEN-02）。原稿とボディ行ごとの rowspan | `cli/tests/filter_contract.rs`、`extensions/ddq-template/src/tableEditor/formats/mergeCols/contract.test.ts` |
-| `chapters.json` | `_quarto.yml` の章の並び（GEN-01・H-01）。`cases` は `_quarto.yml` 全体と、そこから読む章・references・付録の並び（行末コメントで章が落ちた 17ed32e の雛形そのもの。リリースには入っていない）と、部の扉ページとして置くファイル `part_files`、部の題名の項目に `href:`・`file:` で書いた部のページ `part_hrefs`。`items` は `- ` の後ろ 1 件の書き方 | `cli/src/doc/project.rs` の単体試験、`cli/tests/filter_contract.rs`（本物の postprocess-html.js を `quarto run` で） |
-| `rev-values.json` | 改訂ファイル（`revisions/rev-*.yml`）の 1 行の値（DATA-01）。`read` は書かれた形 → 読んだ値、`write` は値 → 書き出す形（その形を読むと元の値） | `cli/src/doc/revfile.rs`・`extensions/ddq-template/src/revision/revfile.ts` の単体試験（`parse` / `to_yaml`・`toYaml` を通して） |
-
-`{{FOLDER}}` は、ddq が引数の執筆フォルダを `std::path::absolute` で解決したパス（Windows では
-`/` が `\` になり、`.` / `..` が畳まれる）。`{{SEP}}` はその OS のパス区切り。
+ddq CLI（Rust）と拡張の両方が同じファイルを読んでいたころの名残で「契約」と呼んでいる。CLI を外したので
+（docs/pure-extension-study.md）、いまは拡張とフィルタ（`template/design-doc.lua`）の取り決めの期待値。
+`tag` / `rev` の期待値（`manuscript.json`・`tag-list*.json`・`tag-applied.json`・`rev-*.json`・`cli.json`）は、
+改訂履歴・ラベル付けを見送ったので消した（2026-12-19）。
 
 ## 採取の記録
 
@@ -36,13 +29,6 @@ ddq（Rust）が出し、拡張（TypeScript）が読むものの期待値を、
 
 期待値を変えたら、上の表に理由と exe の版を足す。**既存の期待値を黙って上書きしない**
 （出力が変わったこと自体が、拡張側の対応が要るかどうかを判断する材料になる）。
-
-## 採り直し方
-
-`manuscript.json` の `files` を一時フォルダの `docs/` に書き出し（BOM・CRLF を含めバイトどおり）、
-その場で実行した出力の `folder` を `{{FOLDER}}` に置き換えて保存する。`rev next` は `docs/` の親で
-`git init` → 全ファイルをコミットしてから実行する。`tag apply --all` は書き換え後のファイルを
-`tag-applied.json` の `files` に入れる。
 
 ## 図・表の期待値の決め方（GEN-02）
 
@@ -81,16 +67,3 @@ ddq（Rust）・postprocess-html.js のどちらの出力も期待値に使わ�
   合わせて部のページとして扱う（Rust には部のページの区別が無いので単体試験は読まない）
 - `items` … YAML の規則から手で決めた。二重引用の中の `\x` だけは改訂ファイルの読み方（DATA-01）と同じく
   「`\\` は `\`、`\"` は `"`、ほかはそのまま」で、YAML（`\t` はタブ）とは違う
-
-## 改訂ファイルの値の期待値の決め方（DATA-01）
-
-ddq（Rust）・拡張（TS）のどちらの出力も期待値に使わない。規則から手で決め、
-生成スクリプトの中で「write の形を read の規則で読むと元の値に戻る」ことを確かめた。
-
-- 読み方（`read`）… 二重引用は `\\` を `\`、`\"` を `"` にし、ほかの `\x`（`\n` も）は文字のまま。
-  単一引用は `''` を `'` にし、逆斜線は文字のまま。引用なしはそのまま。YAML とは違う（`\n` を改行にしない）が、
-  書き手が書く形を読み戻すにはこれで足りる
-- 書き方（`write`）… 書き手は変えていない。ddq の `quote` と同じ判定で引用し、`\` と `"` を逃がす
-- 旧拡張が保存して逆斜線を 2 倍にした値（`"C:\\\\docs"`）は、書き手の意図した本数をファイルだけでは
-  決められないので、書かれたとおり（逆斜線 2 本）に読む。一括の書き換えはしない
-- メモ（`note: |`）は逃がさないので対象外。名称（`title`）は見出し・キャプションの Markdown 原稿そのもの

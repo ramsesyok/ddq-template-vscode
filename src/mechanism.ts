@@ -11,7 +11,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
-import { compareVersions } from './ddq/version';
+import { compareVersions } from './runtime/version';
 
 export const EXTENSION_DIR = path.join('_extensions', 'ddq');
 export const MANIFEST = '_extension.yml';

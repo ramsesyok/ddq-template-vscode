@@ -1,6 +1,6 @@
 /**
- * Webview の HTML と、読ませてよい資産の範囲（EXT-04）。表エディタと、ラベル一覧・改訂履歴の
- * 画面が共有する。画面ごとのメッセージの型・モデルはそれぞれの機能に置く（ここは器だけ）。
+ * Webview の HTML と、読ませてよい資産の範囲（EXT-04）。いまは表エディタだけが使う。
+ * 画面ごとのメッセージの型・モデルはそれぞれの機能に置く（ここは器だけ）。
  *
  * - 資産は `out/webview/<バンドル>/` だけ（`localResourceRoots`）。ワークスペースや拡張の他の
  *   ファイルは Webview から読めない
@@ -12,14 +12,14 @@ import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
 
 /** Webview のバンドル（vite.config の出力先 `out/webview/<名前>/`） */
-export type Bundle = 'tableEditor' | 'revision';
+export type Bundle = 'tableEditor';
 
 /**
  * 画面ごとに、Webview のスクリプトが動いて `ready` が届いた回数。実拡張ホストの検証（tests/host）が
  * `ddqTemplate.internal.webviewReadies` で読み、バンドルが CSP と資産の範囲の中で読み込めて、
  * メッセージが拡張まで届くことを確かめる（タブが開くだけでは、画面が真っ白でも気付けない）。
  */
-const readies = { tableEditor: 0, tags: 0, revision: 0 };
+const readies = { tableEditor: 0 };
 
 /** Webview から `ready` が届いた（画面のスクリプトが動いた） */
 export function noteReady(view: keyof typeof readies): void {
@@ -44,7 +44,7 @@ export function webviewOptions(extensionUri: vscode.Uri, bundle: Bundle): vscode
 
 /**
  * バンドルの `assets/main.js` / `main.css` を読み込む HTML。`view` を渡すと `<body data-view>` に入れる
- * （ラベル一覧と改訂履歴は 1 バンドルを data-view で切り替える）。
+ * （1 バンドルで画面を切り替えるとき用）。
  */
 export function webviewHtml(
     webview: vscode.Webview,

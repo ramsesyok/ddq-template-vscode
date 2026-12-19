@@ -9,7 +9,9 @@
  * 拡張へ何を渡すかを見る。「パネルが真っ白」「ボタンが効かない」は実拡張ホストの
  * 検証でもパネルが開くだけで気付けないため。
  *
- * jsdom は 26 に固定してある（理由は src/revisionWebview/TagTable.test.tsx の冒頭）。
+ * jsdom は 26 に固定してある。27 以降は Node 22 以上を要求し、Node 20 で
+ * 「webidl.util.markAsUncloneable is not a function」になる（実測）。いまの CI は Node 22 / 24 なので、
+ * 上げるときは Node 20 を捨ててよいかを一緒に決める。
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';

@@ -10,8 +10,6 @@ const here = (relative: string) => fileURLToPath(new URL(relative, import.meta.u
  * `vite build --mode <画面>` で 1 つずつ作り、out/webview/<画面>/ に出す。
  */
 const views = {
-  // ラベル一覧と改訂履歴の編集画面（旧 ddq-revision）
-  revision: { entry: './src/revisionWebview/main.tsx', name: 'DdqRevisionWebview' },
   // 表エディタ（旧 ddq-table-editor）
   tableEditor: { entry: './src/tableEditor/webview/main.tsx', name: 'QuartoTableWebview' }
 } as const

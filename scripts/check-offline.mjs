@@ -18,7 +18,7 @@ const TARGETS =
     ? args
     : [
         'out/extension.js',
-        ...['revision', 'tableEditor'].flatMap((view) => [
+        ...['tableEditor'].flatMap((view) => [
           `out/webview/${view}/assets/main.js`,
           `out/webview/${view}/assets/main.css`
         ])

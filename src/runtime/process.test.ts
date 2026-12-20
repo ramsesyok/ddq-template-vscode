@@ -139,31 +139,15 @@ describe('終了コードと起動の失敗', () => {
 });
 
 describe('並行・取消・拡張の終了', () => {
-    // 孫まで止めるのは Windows だけ（killTree が `taskkill /T` を使う。計画 EXT-02 の「取消時の Windows
-    // 子孫終了」）。ほかの OS は子だけを止めるので、孫は確かめずに試験の後で片づける
-    const stopsGrandchildren = process.platform === 'win32';
-    const settle = async (pids: number[]) => {
-        if (stopsGrandchildren) {
-            await until(() => pids.every((pid) => !alive(pid)));
-            return;
-        }
-        for (const pid of pids) {
-            try {
-                process.kill(pid);
-            } catch {
-                // もう終わっている
-            }
-        }
-    };
     const sleeper = script(
         'sleeper.js',
         `const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 // 孫（quarto → pandoc / typst の代わり）を起動し、その pid を知らせてから待つ。
-// detached にする: node の子は libuv のジョブオブジェクトに入り、親の node が死ぬと
+// Windows でだけ detached にする: node の子は libuv のジョブオブジェクトに入り、親の node が死ぬと
 // 一緒に消える。それでは「孫まで止めた」ことを確かめられない（実際の quarto → pandoc も
 // node のジョブには入らない）
-const grandchild = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'ignore', detached: true });
+const grandchild = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'ignore', detached: process.platform === 'win32' });
 grandchild.unref();
 fs.writeFileSync(process.argv[2], String(grandchild.pid));
 console.log('ready ' + process.pid);
@@ -181,7 +165,7 @@ setTimeout(() => {}, 60000);`
         expect(liveCount()).toBe(0);
     });
 
-    it('取消（kill）で子が止まる（Windows では孫も）', { timeout: 20000 }, async () => {
+    it('取消（kill）で子と孫が止まる', { timeout: 20000 }, async () => {
         const pidFile = path.join(dir, 'grandchild-cancel.pid');
         let kill: (() => void) | undefined;
         let seen = '';
@@ -195,11 +179,11 @@ setTimeout(() => {}, 60000);`
         kill?.();
         const result = await pending;
         expect(result.code).not.toBe(0);
-        await settle([grandchild]);
+        await until(() => !alive(grandchild));
         expect(liveCount()).toBe(0);
     });
 
-    it('stopAll（拡張の終了）は起動中のすべてを止める（Windows では孫ごと）', { timeout: 20000 }, async () => {
+    it('stopAll（拡張の終了）は起動中のすべてを孫ごと止める', { timeout: 20000 }, async () => {
         const pidA = path.join(dir, 'grandchild-a.pid');
         const pidB = path.join(dir, 'grandchild-b.pid');
         const first = runStreaming(node, [sleeper, pidA], { onOutput: () => {} });
@@ -211,6 +195,6 @@ setTimeout(() => {}, 60000);`
         expect(liveCount()).toBe(0);
         expect((await first).code).not.toBe(0);
         expect((await stream).code).not.toBe(0);
-        await settle(grandchildren);
+        await until(() => grandchildren.every((pid) => !alive(pid)));
     });
 });

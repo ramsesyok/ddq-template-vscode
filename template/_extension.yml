@@ -17,6 +17,7 @@ contributes:
       number-sections: true
       toc-location: left
       embed-resources: false
+      html-math-method: mathml
       mainfont: "Meiryo UI"
       monofont: "BIZ UDGothic"
       linestretch: 1.45

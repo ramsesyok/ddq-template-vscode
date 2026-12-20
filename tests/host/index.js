@@ -171,7 +171,9 @@ async function build(docs) {
     assert.strictEqual(second, 'busy', `実行中の 2 本目が受け付けられた: ${second}`);
     const html = await first;
     assert.strictEqual(html, 'ok', `html が通らない: ${html}`);
-    assert.ok(fs.existsSync(path.join(docs, '_book', 'index.html')), '_book/index.html ができていない');
+    const frontPage = fs.readFileSync(path.join(docs, '_book', 'index.html'), 'utf8');
+    assert.match(frontPage, /<math\b/, '数式が MathML になっていない');
+    assert.doesNotMatch(frontPage, /<script\b[^>]*\ssrc=["'](?:https?:)?\/\//i, 'HTML に外部スクリプトがある');
     say('html が通り（図を描いて quarto render）、実行中の同じ執筆フォルダの 2 本目は受け付けない');
 
     // PDF は右クリックと同じコマンドで、章のフォルダから執筆フォルダを決めて作る

@@ -15,6 +15,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 
+import { replaceFile } from '../runtime/replaceFile';
 import { type MermaidJob, isDiagramCache, manifestVersion, mermaidJsVersion, planMermaid, svgHeader } from './plan';
 
 /** 1 図の上限 */
@@ -73,7 +74,7 @@ function parseConfig(text: string): unknown {
 type Item = { source: string; out: string };
 
 /**
- * Webview を 1 枚開いて `items` を順に描き、`header` を付けて書く。描けなかった図の古い出力は消す。
+ * Webview を 1 枚開いて `items` を順に描き、`header` を付けて書く。失敗時は本文のキャッシュだけ消す。
  * 返すのは描けた図・描けなかった図の番号（items の添字）と、取り消したか
  */
 async function drawAll(
@@ -101,14 +102,14 @@ async function drawAll(
             try {
                 const svg = await renderOne(panel, scriptUri, config, item.source, options.token);
                 fs.mkdirSync(path.dirname(item.out), { recursive: true });
-                fs.writeFileSync(item.out, `${prepared.header}\n${svg}`, 'utf8');
+                replaceFile(item.out, `${prepared.header}\n${svg}`);
                 result.ok.push(i);
             } catch (e) {
                 if (e instanceof CancelledError) {
                     result.cancelled = true;
                     break;
                 }
-                fs.rmSync(item.out, { force: true });
+                if (isDiagramCache(path.basename(item.out))) fs.rmSync(item.out, { force: true });
                 result.failed.push({ index: i, error: e instanceof Error ? e.message : String(e) });
             }
             options.progress?.(i + 1, items.length);

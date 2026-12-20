@@ -12,6 +12,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 import { isDiagramCache } from './mermaid/plan';
+import { replaceFile } from './runtime/replaceFile';
 import { compareVersions } from './runtime/version';
 
 export const EXTENSION_DIR = path.join('_extensions', 'ddq');
@@ -105,18 +106,6 @@ export function checkMechanism(folder: string, templateDir: string): MechanismSt
     }
     if (comparison === undefined) return { kind: 'unknown', folderVersion, bundled };
     return { kind: comparison < 0 ? 'older' : 'modified', folderVersion, bundled };
-}
-
-/** 一時ファイルから置き換える（途中で止まっても機構が書きかけのバイト列にならない） */
-function replaceFile(dest: string, body: string): void {
-    const tmp = `${dest}.${process.pid}.${Date.now()}.tmp`;
-    fs.writeFileSync(tmp, body, 'utf8');
-    try {
-        fs.renameSync(tmp, dest);
-    } catch (e) {
-        fs.rmSync(tmp, { force: true });
-        throw e;
-    }
 }
 
 /**

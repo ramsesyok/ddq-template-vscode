@@ -416,7 +416,7 @@ describe('発行（PDF / HTML）', () => {
         expect(fake.shown('showErrorMessage')).toEqual([expect.stringContaining('PDF を 1 つに決められません（0 個）')]);
     });
 
-    it('描けない図があれば Quarto を走らせず、どの原稿の図かを出す', async () => {
+    it('描けない図の原稿とエラーを出力し、発行対象の判定は Quarto に任せる', async () => {
         const file = path.join(docs, 'chapters', '01.qmd');
         mermaid.result = {
             total: 2,
@@ -425,11 +425,10 @@ describe('発行（PDF / HTML）', () => {
             failed: [{ job: { file }, error: 'Parse error on line 2' }],
             cancelled: false
         };
-        expect(await fake.run('ddqTemplate.pdf', Uri.file(docs))).toBe('failed');
-        expect(quarto.calls).toEqual([]);
-        const reason = fake.shown('showErrorMessage')[0] as string;
-        expect(reason).toContain('mermaid の図を 1 個描けませんでした');
-        expect(reason).toContain(`${path.join('chapters', '01.qmd')}: Parse error on line 2`);
+        expect(await fake.run('ddqTemplate.pdf', Uri.file(docs))).toBe('ok');
+        expect(renders()).toEqual(['render --to ddq-typst']);
+        expect(fake.output).toContain(`描けない図: ${path.join('chapters', '01.qmd')}: Parse error on line 2`);
+        expect(fake.shown('showErrorMessage')).toEqual([]);
     });
 
     it('図を描いている途中で取り消せば Quarto を走らせない', async () => {

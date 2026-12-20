@@ -164,6 +164,8 @@ async function build(docs) {
     assert.ok(fs.existsSync(path.join(docs, '_extensions/ddq/design-doc.lua')), '更新で機構ファイルが置かれていない');
     say('機構を更新すると機構ファイルが置かれる');
 
+    const invalidDiagram = '\n```mermaid\nこれは図ではない\n```\n';
+    fs.writeFileSync(path.join(docs, 'draft.qmd'), invalidDiagram);
     const first = run('html');
     const second = await run('diagrams');
     assert.strictEqual(second, 'busy', `実行中の 2 本目が受け付けられた: ${second}`);
@@ -181,6 +183,21 @@ async function build(docs) {
     assert.strictEqual(outcome, 'ok', `pdf が通らない: ${outcome}`);
     assert.ok(fs.readFileSync(pdf).subarray(0, 5).toString() === '%PDF-', 'design-doc.pdf ができていない');
     say('pdf が通る（章のフォルダの右クリックと同じコマンドで、執筆フォルダの design-doc.pdf ができる）');
+
+    say('発行対象外の草稿に不正な図があっても PDF と HTML ができる');
+
+    // 同じ草稿を章に取り込むと、その図は両方の発行に必要になる。
+    const index = path.join(docs, 'index.qmd');
+    const introduction = fs.readFileSync(index, 'utf8');
+    fs.appendFileSync(index, '\n{{< include draft.qmd >}}\n');
+    try {
+        for (const kind of ['pdf', 'html']) {
+            assert.strictEqual(await run(kind), 'failed', `本文に取り込んだ不正な図で ${kind} が通った`);
+        }
+    } finally {
+        fs.writeFileSync(index, introduction);
+    }
+    say('発行対象に取り込んだ不正な図では PDF・HTML ともに止まる');
 
     // ページ様式の差し替え: 会社様式（styles/page_border と styles/spec_border。VSIX には入らない）を
     // `_` を含むパスに置き、横ページと IPO 図を含めて作る（パスが Typst のエスケープで壊れないこと・

@@ -122,6 +122,8 @@ jobs:
       - run: npm ci
       - name: パッケージ
         run: npm run package
+      - name: VSIX の版とプレリリース属性を照合
+        run: python scripts/check-vsix-channel.py
       - name: 成果物を保存
         uses: actions/upload-artifact@v6
         with:

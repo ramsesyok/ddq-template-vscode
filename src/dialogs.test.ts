@@ -203,6 +203,23 @@ describe('設計書リポジトリを作成（フォルダを開いていない�
 });
 
 describe('設計書リポジトリを作成（フォルダを開いている）', () => {
+    it.each(['_quarto.yml', '_quarto.yaml'])('既存の %s がある執筆先には何も配置しない', async (config) => {
+        const repo = tmp();
+        const docs = path.join(repo, 'docs');
+        const website = 'project:\n  type: website\n';
+        write(path.join(docs, config), website);
+        fake.setFolders(repo);
+        fake.answer('showWarningMessage', 'このフォルダに作る');
+        fake.answer('showInputBox', 'docs');
+
+        expect(await fake.run('ddqTemplate.init')).toBeUndefined();
+        expect(fake.rejected).toEqual([expect.stringContaining('別の名前にしてください')]);
+        expect(await fake.run('ddqTemplate.internal.init', repo, 'docs')).toBe('failed');
+        expect(fs.readdirSync(repo)).toEqual(['docs']);
+        expect(fs.readdirSync(docs)).toEqual([config]);
+        expect(fs.readFileSync(path.join(docs, config), 'utf8')).toBe(website);
+    });
+
     it('空のフォルダにはそのまま作り、_quarto.yml を開いて Git の初期化を勧める', async () => {
         const here = tmp();
         fake.setFolders(here);
@@ -293,8 +310,8 @@ describe('設計書リポジトリを作成（フォルダを開いている）'
     it('作れなければ理由を出し、「出力を表示」で出力を開く', async () => {
         const here = tmp();
         fake.setFolders(here);
-        // 執筆フォルダと同じ名前のファイルがあって、フォルダを作れない（作成の前の確かめはファイルを見るだけ）
-        write(path.join(here, 'docs'));
+        // 執筆先は選べるが、既存のファイルと章フォルダの名前が重なり、雛形の配置に失敗する。
+        write(path.join(here, 'docs', 'chapters'));
         fake.answer('showWarningMessage', 'このフォルダに作る');
         fake.answer('showInputBox', 'docs');
         fake.answer('showErrorMessage', '出力を表示');

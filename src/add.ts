@@ -12,25 +12,10 @@ import * as vscode from 'vscode';
 
 import { channel, reportPlacement, showError, templateDir, validateFolderName, writingFoldersIn } from './runtime/launch';
 import { tryLock } from './runtime/lock';
-import { QUARTO_CONFIGS, QUARTO_YML, listWritingFolders } from './folders';
+import { QUARTO_YML, checkWritingFolderTarget, listWritingFolders } from './folders';
 import { checkFolderPath, populate } from './mechanism';
 
 export type AddOutcome = 'ok' | 'failed' | 'cancelled' | 'busy' | 'notRepository';
-
-/** 足す先 `target` を使えるか。null なら可（無いフォルダ・`_quarto.yml` の無いフォルダ）。 */
-export function checkAddTarget(target: string): string | null {
-    let stat: fs.Stats;
-    try {
-        stat = fs.statSync(target);
-    } catch {
-        return null;
-    }
-    if (!stat.isDirectory()) return `${target} は既にファイルとしてあります。別の名前にしてください。`;
-    if (QUARTO_CONFIGS.some(name => fs.existsSync(path.join(target, name)))) {
-        return `${path.basename(target)} には既に文書（${QUARTO_YML}）があります。別の名前にしてください。`;
-    }
-    return null;
-}
 
 /** 入力欄の初期値。`docs2`, `docs3` … のうち `root` にまだ無い最初の名前。 */
 export function suggestFolderName(root: string, exists: (p: string) => boolean = fs.existsSync): string {
@@ -69,7 +54,7 @@ async function addCommand(uri?: vscode.Uri): Promise<AddOutcome | undefined> {
         title: '追加する執筆フォルダの名前',
         prompt: `${root} の下に、文書 1 つ分のフォルダを作ります`,
         value: suggestFolderName(root),
-        validateInput: (value) => validateFolderName(value) ?? checkAddTarget(path.join(root, value.trim()))
+        validateInput: (value) => validateFolderName(value) ?? checkWritingFolderTarget(path.join(root, value.trim()))
     });
     if (!name?.trim()) return undefined;
     const target = path.join(root, name.trim());
@@ -103,7 +88,7 @@ export async function addWritingFolder(target: string): Promise<AddOutcome> {
         return 'busy';
     }
     try {
-        const refused = checkFolderPath(target) ?? checkAddTarget(target);
+        const refused = checkFolderPath(target) ?? checkWritingFolderTarget(target);
         if (refused) {
             void showError(refused);
             return 'failed';

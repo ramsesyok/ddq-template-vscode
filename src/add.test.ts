@@ -6,16 +6,17 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 
-import { checkAddTarget, suggestFolderName } from './add';
+import { suggestFolderName } from './add';
+import { checkWritingFolderTarget } from './folders';
 
-describe('checkAddTarget', () => {
+describe('checkWritingFolderTarget', () => {
     it('無いフォルダ・文書の無いフォルダには足せる（ddq add は無いものだけ置く）', () => {
         const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ddq-add-'));
         try {
-            expect(checkAddTarget(path.join(root, '設計書2'))).toBeNull();
+            expect(checkWritingFolderTarget(path.join(root, '設計書2'))).toBeNull();
             fs.mkdirSync(path.join(root, 'notes'));
             fs.writeFileSync(path.join(root, 'notes', 'memo.txt'), '');
-            expect(checkAddTarget(path.join(root, 'notes'))).toBeNull();
+            expect(checkWritingFolderTarget(path.join(root, 'notes'))).toBeNull();
         } finally {
             fs.rmSync(root, { recursive: true, force: true });
         }
@@ -25,10 +26,10 @@ describe('checkAddTarget', () => {
         const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ddq-add-'));
         try {
             fs.writeFileSync(path.join(root, 'file'), '');
-            expect(checkAddTarget(path.join(root, 'file'))).toMatch(/ファイルとしてあります/);
+            expect(checkWritingFolderTarget(path.join(root, 'file'))).toMatch(/ファイルとしてあります/);
             fs.mkdirSync(path.join(root, 'docs'));
             fs.writeFileSync(path.join(root, 'docs', '_quarto.yml'), '');
-            expect(checkAddTarget(path.join(root, 'docs'))).toMatch(/既に文書/);
+            expect(checkWritingFolderTarget(path.join(root, 'docs'))).toMatch(/既に文書/);
         } finally {
             fs.rmSync(root, { recursive: true, force: true });
         }

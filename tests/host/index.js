@@ -216,6 +216,11 @@ async function build(docs) {
     const svg = fs.readFileSync(path.join(docs, 'diagrams', 'mmd-overview.svg'), 'utf8');
     assert.match(svg, /^<!-- ddq .* engine=webview /, '図を変換の SVG に見出しが無い');
     say('終われば次を受け付ける（図を変換で diagrams/*.mmd が .svg になる）');
+
+    fs.writeFileSync(path.join(docs, 'diagrams', 'mmd-overview.mmd'), 'これは図ではない\n');
+    assert.strictEqual(await run('diagrams'), 'failed');
+    assert.strictEqual(fs.readFileSync(path.join(docs, 'diagrams', 'mmd-overview.svg'), 'utf8'), svg);
+    say('図の変換に失敗しても前回の静的 SVG の内容が残る');
 }
 
 /**

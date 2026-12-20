@@ -59,6 +59,12 @@ describe('同梱のテンプレート', () => {
 describe('updateMechanism', () => {
     beforeEach(() => write('_quarto.yml', 'project:\n  type: ddq\n'));
 
+    it('機構にリポジトリの MIT ライセンス全文を配置する', () => {
+        updateMechanism(dir, templateDir);
+        const license = fs.readFileSync(path.resolve(templateDir, '..', 'LICENSE'), 'utf8');
+        expect(read(path.join(EXTENSION_DIR, 'LICENSE.txt')).replace(/\r\n/g, '\n')).toBe(license.replace(/\r\n/g, '\n'));
+    });
+
     it('機構ファイルと版を置く。旧版の plantuml-config.puml は消す', () => {
         write(path.join(EXTENSION_DIR, 'plantuml-config.puml'), '@startuml');
         const r = updateMechanism(dir, templateDir);

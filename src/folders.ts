@@ -8,12 +8,29 @@
  *   3. ワークスペースを探し、1 つならそれ、複数なら選ばせる
  */
 
+import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 
 export const QUARTO_YML = '_quarto.yml';
 export const QUARTO_CONFIGS = [QUARTO_YML, '_quarto.yaml'] as const;
 export const TEMPLATE_VERSION_FILE = '_extensions/ddq/_extension.yml';
+
+/** 新しい執筆フォルダを置けるか。既存のファイルや Quarto 文書なら理由を返す。 */
+export function checkWritingFolderTarget(target: string): string | null {
+    let stat: fs.Stats;
+    try {
+        stat = fs.statSync(target);
+    } catch {
+        return null;
+    }
+    if (!stat.isDirectory()) return `${target} は既にファイルとしてあります。別の名前にしてください。`;
+    const config = QUARTO_CONFIGS.find(name => fs.existsSync(path.join(target, name)));
+    if (config) {
+        return `${path.basename(target)} には既に文書（${config}）があります。別の名前にしてください。`;
+    }
+    return null;
+}
 
 /** 親をたどる上限（ドライブの根まで行かないように） */
 const MAX_DEPTH = 12;

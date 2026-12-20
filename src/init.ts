@@ -15,7 +15,7 @@ import * as vscode from 'vscode';
 
 import { channel, reportPlacement, showError, templateDir, validateFolderName, writingFoldersIn } from './runtime/launch';
 import { tryLock } from './runtime/lock';
-import { QUARTO_YML, listWritingFolders } from './folders';
+import { QUARTO_YML, checkWritingFolderTarget, listWritingFolders } from './folders';
 import { checkFolderPath, initRepository } from './mechanism';
 
 /** 「ほぼ空」とみなして、そのまま作ってよい中身（作成は既存ファイルを触らない） */
@@ -87,7 +87,7 @@ async function initCommand(context: vscode.ExtensionContext): Promise<InitOutcom
         if (choice !== inHere) return undefined;
     }
 
-    const writingFolder = await askWritingFolderName();
+    const writingFolder = await askWritingFolderName(here);
     if (!writingFolder) return undefined;
     const outcome = await createRepository(here, writingFolder);
     if (outcome === 'ok') await showCreated(here, writingFolder);
@@ -127,7 +127,7 @@ async function initNew(context: vscode.ExtensionContext): Promise<InitOutcome | 
     if (!name) return undefined;
     const repo = path.join(parentDir, name.trim());
 
-    const writingFolder = await askWritingFolderName();
+    const writingFolder = await askWritingFolderName(repo);
     if (!writingFolder) return undefined;
 
     const outcome = await createRepository(repo, writingFolder);
@@ -139,12 +139,12 @@ async function initNew(context: vscode.ExtensionContext): Promise<InitOutcome | 
     return outcome;
 }
 
-async function askWritingFolderName(): Promise<string | undefined> {
+async function askWritingFolderName(repo: string): Promise<string | undefined> {
     const name = await vscode.window.showInputBox({
         title: '執筆フォルダの名前',
         prompt: '文書 1 つ分のフォルダです。あとから「執筆フォルダを追加」で増やせます',
         value: 'docs',
-        validateInput: validateFolderName
+        validateInput: (value) => validateFolderName(value) ?? checkWritingFolderTarget(path.join(repo, value.trim()))
     });
     return name?.trim() || undefined;
 }
@@ -161,9 +161,9 @@ export async function createRepository(repo: string, writingFolder: string): Pro
     }
     try {
         const target = path.join(repo, writingFolder);
-        const badPath = checkFolderPath(target);
-        if (badPath) {
-            void showError(badPath);
+        const refused = checkFolderPath(target) ?? checkWritingFolderTarget(target);
+        if (refused) {
+            void showError(refused);
             return 'failed';
         }
         const placed = initRepository(repo, writingFolder, templateDir());

@@ -34,6 +34,10 @@
     "onStartupFinished"
   ],
   "capabilities": {
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "ファイルの読み書きと Quarto の実行には、ディスク上の執筆フォルダが必要です。"
+    },
     "untrustedWorkspaces": {
       "supported": false,
       "description": "ワークスペースのファイル（機構・図のキャッシュ）を書き、Quarto を実行するため、信頼されたワークスペースでのみ動作します。"

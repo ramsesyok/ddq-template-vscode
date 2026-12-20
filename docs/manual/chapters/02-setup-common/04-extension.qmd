@@ -48,6 +48,8 @@ code --install-extension ddq-template-vscode-0.1.0.vsix
 - **ネットワーク接続は不要**である（完全オフラインで動く）。
 - 信頼されていないフォルダ（制限モード）では動かない。フォルダを開いたときに
   「このフォルダー内のファイルの作成者を信頼しますか?」と聞かれたら、信頼する。
+- GitHub Repositories などの仮想ワークスペースでは表エディタを含めて拡張全体が無効になる。
+  リポジトリをクローンし、ディスク上のフォルダを開く。
 - 旧拡張 `ddq-revision` / `ddq-table-editor` が入っていると、アンインストールを案内する通知が出る。
   機能は DDQ Template に入っているので、案内に従って外す。
 - 以前の版の DDQ Template（ID `ramsesyok.ddq-template`。`ddq.exe` を同梱していたもの）は別の拡張である。

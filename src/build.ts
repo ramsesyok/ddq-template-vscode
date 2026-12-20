@@ -204,16 +204,8 @@ async function publish(
     });
     if (drawn.cancelled || token.isCancellationRequested) return { kind: 'cancelled' };
     out.appendLine(`mermaid の図: ${drawn.total} 個（描いた ${drawn.rendered.length}、描き済み ${drawn.fresh}）`);
-    if (drawn.failed.length > 0) {
-        for (const f of drawn.failed) out.appendLine(`  描けない図: ${path.relative(folder, f.job.file)}: ${f.error}`);
-        const first = drawn.failed[0];
-        return {
-            kind: 'failed',
-            reason:
-                `mermaid の図を ${drawn.failed.length} 個描けませんでした` +
-                `（${path.relative(folder, first.job.file)}: ${first.error}）。図の記述を直してください。`
-        };
-    }
+    // 実際の章・include の選択は Quarto が行う。そこで必要な SVG が無ければフィルタが発行を止める。
+    for (const f of drawn.failed) out.appendLine(`  描けない図: ${path.relative(folder, f.job.file)}: ${f.error}`);
 
     progress('Quarto で組んでいます');
     const rendered = await quartoRender(folder, FORMATS[kind], kind === 'html' ? { ...env, MERMAID_SVG: '1' } : env, token);

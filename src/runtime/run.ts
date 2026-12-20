@@ -51,7 +51,12 @@ export function runStreaming(command: string, args: string[], options: StreamOpt
     return new Promise((resolve) => {
         const lines: string[] = [];
         const keep = options.keepLine ?? (() => false);
-        const child = spawn(command, args, { cwd: options.cwd, env: options.env, windowsHide: true });
+        const child = spawn(command, args, {
+            cwd: options.cwd,
+            env: options.env,
+            windowsHide: true,
+            detached: process.platform !== 'win32'
+        });
         const handle = { pid: child.pid, kill: () => killTree(child.pid, () => child.kill()) };
         live.add(handle);
         options.onSpawn?.(handle);
@@ -109,11 +114,17 @@ export function lineSplitter(onLine: (line: string) => void): { push: (text: str
  * Windows では quarto だけを止めると孫が残る。`taskkill /T` で木ごと止める。
  */
 function killTree(pid: number | undefined, fallback: () => void): void {
-    if (process.platform === 'win32' && pid !== undefined) {
+    if (pid === undefined) return;
+    if (process.platform === 'win32') {
         execFile('taskkill', ['/pid', String(pid), '/T', '/F'], { windowsHide: true }, (error) => {
             if (error) fallback();
         });
         return;
     }
-    fallback();
+    // POSIX では detached で作ったプロセスグループに SIGTERM を送る。
+    try {
+        process.kill(-pid, 'SIGTERM');
+    } catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== 'ESRCH') fallback();
+    }
 }

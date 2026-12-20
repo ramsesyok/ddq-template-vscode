@@ -11,6 +11,7 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 
 import { beforeAll, describe, expect, it } from 'vitest';
+import manifest from '../package.json';
 
 const root = join(__dirname, '..');
 let files: string[] = [];
@@ -23,6 +24,10 @@ beforeAll(() => {
 }, 60_000);
 
 describe('VSIX に入るファイル', () => {
+    it('仮想ワークスペースでの実行を配布マニフェストで無効にする', () => {
+        expect(manifest.capabilities).toMatchObject({ virtualWorkspaces: { supported: false } });
+    });
+
     it.each([
         'package.json',
         'README.md',

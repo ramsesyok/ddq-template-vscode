@@ -35,6 +35,7 @@ describe('VSIX に入るファイル', () => {
         'LICENSE',
         'THIRD-PARTY-NOTICES.md',
         'template/VERSION',
+        'template/LICENSE.txt',
         'template/page-style-plain.typ',
         'template/vendor/mermaid.min.js'
     ])('%s が入る', (file) => {

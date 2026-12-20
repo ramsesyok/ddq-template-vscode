@@ -20,6 +20,7 @@ export const MANIFEST = '_extension.yml';
 
 /** 機構ファイル。doc リポジトリにコミットされる（執筆者のプレビューにも要る） */
 export const MECHANISM_FILES = [
+    'LICENSE.txt',
     'design-doc.lua',
     'design-doc.css',
     'postprocess-html.js',

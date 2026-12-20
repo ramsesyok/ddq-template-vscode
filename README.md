@@ -10,10 +10,6 @@ PDF の既定のページ様式は枠なしです。社内様式などを使う�
 
 インターネットに接続しない環境でも動きます（通信しません）。ddq のコマンドラインツール（`ddq.exe`）は要りません。
 
-> [ddq-template](https://github.com/ramsesyok/ddq-template)（4.0.0-beta3 まで。`ddq.exe` を同梱した拡張
-> `ramsesyok.ddq-template`）を、拡張だけで動くように作り直したものです。以前の版から移るときの違い
-> （PlantUML の廃止、ラベル一覧・改訂履歴を外したこと、ページ様式）は [CHANGELOG](CHANGELOG.md) と利用マニュアルにあります。
-
 ## 必要なもの
 
 | もの | 説明 |

@@ -45,6 +45,3 @@ ddq CLI を使わない Marketplace 向けの拡張（`ramsesyok.ddq-template-vs
   外した（「改正履歴一覧表」は手で書く表として残る）。ddq は使わなくなったので、設定 `ddqTemplate.ddqPath` も無くなった
 - 執筆フォルダのパスに Windows 版 Quarto が扱えない文字（絵文字・波ダッシュ U+301C など）や 200 文字を
   超える長さがあれば、作成・発行の前に止める
-
-以前の版（旧リポジトリ ddq-template の拡張 `ramsesyok.ddq-template` 3.x まで、旧拡張 ddq-revision・ddq-table-editor）の
-変更履歴は、旧リポジトリの [CHANGELOG](https://github.com/ramsesyok/ddq-template/blob/main/extensions/ddq-template/CHANGELOG.md) にある。

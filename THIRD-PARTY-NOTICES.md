@@ -244,45 +244,6 @@ SOFTWARE.
 
 ### 本文 6
 
-対象: cytoscape 3.35.0（license-update.mjs）
-
-```text
-import fs from 'fs';
-import path from 'path';
-
-import { fileURLToPath } from 'url';
-import { dirname } from 'path';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-
-const year = (new Date()).getFullYear();
-
-const license = `Copyright (c) 2016-${year}, The Cytoscape Consortium.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the “Software”), to deal in
-the Software without restriction, including without limitation the rights to
-use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
-of the Software, and to permit persons to whom the Software is furnished to do
-so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.`;
-
-fs.writeFileSync(path.join(__dirname, 'LICENSE'), license);
-```
-
-### 本文 7
-
 対象: cytoscape 3.35.0（LICENSE）
 
 ```text
@@ -307,7 +268,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### 本文 8
+### 本文 7
 
 対象: cytoscape-cose-bilkent 4.1.0（LICENSE）
 
@@ -333,7 +294,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### 本文 9
+### 本文 8
 
 対象: cytoscape-fcose 2.2.0（LICENSE）
 
@@ -359,7 +320,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### 本文 10
+### 本文 9
 
 対象: d3 7.9.2（LICENSE）、d3-array 3.2.5（LICENSE）、d3-axis 3.0.1（LICENSE）、d3-brush 3.0.1（LICENSE）、d3-chord 3.0.2（LICENSE）、d3-color 3.1.1（LICENSE）、d3-dispatch 3.0.2（LICENSE）、d3-drag 3.0.1（LICENSE）、d3-force 3.0.1（LICENSE）、d3-format 3.1.3（LICENSE）、d3-hierarchy 3.1.3（LICENSE）、d3-interpolate 3.0.2（LICENSE）、d3-polygon 3.0.2（LICENSE）、d3-quadtree 3.0.2（LICENSE）、d3-random 3.0.2（LICENSE）、d3-scale 4.0.3（LICENSE）、d3-selection 3.0.1（LICENSE）、d3-shape 3.2.1（LICENSE）、d3-time 3.1.1（LICENSE）、d3-time-format 4.1.1（LICENSE）、d3-timer 3.0.2（LICENSE）、d3-transition 3.0.2（LICENSE）、d3-zoom 3.0.1（LICENSE）
 
@@ -379,7 +340,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
-### 本文 11
+### 本文 10
 
 対象: d3-array 2.12.1（LICENSE）
 
@@ -413,7 +374,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### 本文 12
+### 本文 11
 
 対象: d3-contour 4.0.3（LICENSE）
 
@@ -433,7 +394,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
-### 本文 13
+### 本文 12
 
 対象: d3-delaunay 6.0.6（LICENSE）
 
@@ -454,7 +415,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
-### 本文 14
+### 本文 13
 
 対象: d3-dsv 3.0.2（LICENSE）
 
@@ -474,7 +435,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
-### 本文 15
+### 本文 14
 
 対象: d3-ease 3.0.2（LICENSE）
 
@@ -509,7 +470,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### 本文 16
+### 本文 15
 
 対象: d3-fetch 3.0.2（LICENSE）
 
@@ -529,7 +490,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
-### 本文 17
+### 本文 16
 
 対象: d3-geo 3.1.2（LICENSE）
 
@@ -570,7 +531,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### 本文 18
+### 本文 17
 
 対象: d3-path 1.0.9（LICENSE）
 
@@ -604,7 +565,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### 本文 19
+### 本文 18
 
 対象: d3-path 3.1.1（LICENSE）
 
@@ -624,7 +585,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
-### 本文 20
+### 本文 19
 
 対象: d3-sankey 0.12.3（LICENSE）
 
@@ -658,7 +619,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### 本文 21
+### 本文 20
 
 対象: d3-scale-chromatic 3.1.1（LICENSE）
 
@@ -693,7 +654,7 @@ CONDITIONS OF ANY KIND, either express or implied. See the License for the
 specific language governing permissions and limitations under the License.
 ```
 
-### 本文 22
+### 本文 21
 
 対象: d3-shape 1.3.7（LICENSE）
 
@@ -727,7 +688,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### 本文 23
+### 本文 22
 
 対象: dagre-d3-es 7.0.14（LICENSE.md）
 
@@ -757,7 +718,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### 本文 24
+### 本文 23
 
 対象: dayjs 1.11.23（LICENSE）
 
@@ -785,7 +746,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### 本文 25
+### 本文 24
 
 対象: delaunator 5.1.0（LICENSE）
 
@@ -807,7 +768,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
-### 本文 26
+### 本文 25
 
 対象: dompurify 3.5.1（LICENSE-MPL）
 
@@ -1187,7 +1148,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 ```
 
-### 本文 27
+### 本文 26
 
 対象: dompurify 3.5.1（LICENSE）
 
@@ -1395,7 +1356,7 @@ Apache License
    limitations under the License.
 ```
 
-### 本文 28
+### 本文 27
 
 対象: es-toolkit 1.53.2（LICENSE）
 
@@ -1423,7 +1384,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### 本文 29
+### 本文 28
 
 対象: es-toolkit 1.53.2（NOTICE）
 
@@ -1469,7 +1430,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### 本文 30
+### 本文 29
 
 対象: hachure-fill 0.5.2（LICENSE）
 
@@ -1497,7 +1458,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### 本文 31
+### 本文 30
 
 対象: internmap 2.0.3（LICENSE）
 
@@ -1517,7 +1478,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
-### 本文 32
+### 本文 31
 
 対象: katex 0.18.10（LICENSE）
 
@@ -1545,7 +1506,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### 本文 33
+### 本文 32
 
 対象: khroma 2.1.0（license）
 
@@ -1573,7 +1534,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### 本文 34
+### 本文 33
 
 対象: layout-base 1.0.2（LICENSE）、layout-base 2.0.1（LICENSE）
 
@@ -1601,7 +1562,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### 本文 35
+### 本文 34
 
 対象: lodash-es 4.18.1（LICENSE）
 
@@ -1655,7 +1616,7 @@ licenses; we recommend you read them, as their terms may differ from the
 terms above.
 ```
 
-### 本文 36
+### 本文 35
 
 対象: marked 16.4.2（LICENSE.md）
 
@@ -1706,7 +1667,7 @@ Redistribution and use in source and binary forms, with or without modification,
 This software is provided by the copyright holders and contributors “as is” and any express or implied warranties, including, but not limited to, the implied warranties of merchantability and fitness for a particular purpose are disclaimed. In no event shall the copyright owner or contributors be liable for any direct, indirect, incidental, special, exemplary, or consequential damages (including, but not limited to, procurement of substitute goods or services; loss of use, data, or profits; or business interruption) however caused and on any theory of liability, whether in contract, strict liability, or tort (including negligence or otherwise) arising in any way out of the use of this software, even if advised of the possibility of such damage.
 ```
 
-### 本文 37
+### 本文 36
 
 対象: mermaid 11.16.1（LICENSE）
 
@@ -1734,7 +1695,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### 本文 38
+### 本文 37
 
 対象: path-data-parser 0.1.0（LICENSE）、points-on-curve 0.2.0（LICENSE）
 
@@ -1762,7 +1723,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### 本文 39
+### 本文 38
 
 対象: points-on-path 0.2.1（LICENSE）
 
@@ -1790,7 +1751,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### 本文 40
+### 本文 39
 
 対象: react 18.3.1（LICENSE）、react-dom 18.3.1（LICENSE）、scheduler 0.23.2（LICENSE）
 
@@ -1818,7 +1779,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### 本文 41
+### 本文 40
 
 対象: robust-predicates 3.0.3（LICENSE）
 
@@ -1849,7 +1810,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 For more information, please refer to <http://unlicense.org>
 ```
 
-### 本文 42
+### 本文 41
 
 対象: roughjs 4.6.6（LICENSE）
 
@@ -1877,7 +1838,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### 本文 43
+### 本文 42
 
 対象: stylis 4.4.0（LICENSE）
 
@@ -1905,7 +1866,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### 本文 44
+### 本文 43
 
 対象: ts-dedent 2.3.0（LICENSE）
 
@@ -1933,7 +1894,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### 本文 45
+### 本文 44
 
 対象: uuid 14.0.3（LICENSE.md）
 

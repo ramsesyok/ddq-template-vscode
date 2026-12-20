@@ -27,7 +27,13 @@ function inputHash(file: string): string {
 }
 
 describe('THIRD-PARTY-NOTICES.md', () => {
-    const recorded = recordedInputs(readFileSync(join(root, 'THIRD-PARTY-NOTICES.md'), 'utf8'));
+    const notices = readFileSync(join(root, 'THIRD-PARTY-NOTICES.md'), 'utf8');
+    const recorded = recordedInputs(notices);
+
+    it('Cytoscape の LICENSE を収録し、更新用スクリプトを除外する', () => {
+        expect(notices).toMatch(/対象: cytoscape [\d.]+（LICENSE）/);
+        expect(notices.includes('license-update.mjs')).toBe(false);
+    });
 
     it('作ったときの入力は 4 つ（同梱の mermaid・その lock と bundled.json・ルートの lock）', () => {
         expect([...recorded.keys()].sort()).toEqual([

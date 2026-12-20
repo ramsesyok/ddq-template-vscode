@@ -1,7 +1,8 @@
 # DDQ Template
 
 設計書テンプレート **design-doc-quarto-template**（略称 ddq）で設計書を書くための VSCode 拡張です。
-Markdown（Quarto）で書いた原稿から、社内様式の PDF とレビュー用の HTML を作ります。
+Markdown（Quarto）で書いた原稿から、PDF とレビュー用の HTML を作ります。
+PDF の既定のページ様式は枠なしです。社内様式などを使う場合は、執筆フォルダにページ様式を置いて切り替えられます。
 
 - **作成** … 設計書リポジトリを新しく作る。2 つ目以降の文書（執筆フォルダ）を足す
 - **発行** … PDF / HTML の作成（Mermaid の図は拡張が描く）と、図の変換を VSCode から実行する

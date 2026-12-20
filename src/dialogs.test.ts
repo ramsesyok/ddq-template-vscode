@@ -503,7 +503,7 @@ describe('機構の版（発行は止めない。U2）', () => {
 
     it('機構が古ければ知らせて発行を続け、「機構を更新」は発行が終わってから当てる', async () => {
         setVersion(docs, '0.0.1');
-        write(path.join(docs, 'diagrams', 'mmd-old.svg'), '<svg/>');
+        write(path.join(docs, 'diagrams', 'mmd-0123456789abcdef.svg'), '<svg/>');
         fake.answer('showWarningMessage', '機構を更新');
 
         expect(await fake.run('ddqTemplate.pdf', Uri.file(docs))).toBe('ok');
@@ -515,7 +515,7 @@ describe('機構の版（発行は止めない。U2）', () => {
         ]);
         await vi.waitFor(() => expect(checkMechanism(docs, templateDir).kind).toBe('current'));
         // 版が変わったので図のキャッシュを捨てる
-        expect(fs.existsSync(path.join(docs, 'diagrams', 'mmd-old.svg'))).toBe(false);
+        expect(fs.existsSync(path.join(docs, 'diagrams', 'mmd-0123456789abcdef.svg'))).toBe(false);
         await vi.waitFor(() =>
             expect(fake.shown('showInformationMessage')).toContainEqual(
                 expect.stringContaining(`docs の機構を 0.0.1 → ${version} にしました（図のキャッシュ 1 個を消しました`)

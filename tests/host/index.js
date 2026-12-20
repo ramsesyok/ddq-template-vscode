@@ -211,9 +211,9 @@ async function build(docs) {
 
     // 図を変換: diagrams/ に置いた .mmd を同じ名前の .svg にする
     fs.mkdirSync(path.join(docs, 'diagrams'), { recursive: true });
-    fs.writeFileSync(path.join(docs, 'diagrams', 'static-flow.mmd'), 'flowchart LR\n  A --> B\n');
+    fs.writeFileSync(path.join(docs, 'diagrams', 'mmd-overview.mmd'), 'flowchart LR\n  A --> B\n');
     assert.strictEqual(await run('diagrams'), 'ok', '終わったあとの diagrams が通らない');
-    const svg = fs.readFileSync(path.join(docs, 'diagrams', 'static-flow.svg'), 'utf8');
+    const svg = fs.readFileSync(path.join(docs, 'diagrams', 'mmd-overview.svg'), 'utf8');
     assert.match(svg, /^<!-- ddq .* engine=webview /, '図を変換の SVG に見出しが無い');
     say('終われば次を受け付ける（図を変換で diagrams/*.mmd が .svg になる）');
 }

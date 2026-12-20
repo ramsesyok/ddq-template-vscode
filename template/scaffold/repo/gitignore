@@ -19,9 +19,9 @@ index.typ
 # 直下フォルダ（docs/ や改名後）のものだけ無視し、ルートの .gitignore は残す。
 /*/.gitignore
 
-# ==== mermaid 変換キャッシュ（内容ハッシュ名 mmd-xxxx.*） ====
-# diagrams/ に置いた静的図（自分で描いた .mmd/.svg）は無視しない。
-**/diagrams/mmd-*
+# ==== mermaid 変換キャッシュ（内容ハッシュ名 mmd-<16桁の16進数>.svg） ====
+# 図の入力（.mmd）は管理対象。手書きの SVG でこの接頭辞を使う場合は個別に管理する。
+**/diagrams/mmd-*.svg
 
 # ==== ページ目視確認用の一時画像（chk-*.png / page-*.png など） ====
 chk-*.png

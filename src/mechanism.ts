@@ -11,6 +11,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
+import { isDiagramCache } from './mermaid/plan';
 import { compareVersions } from './runtime/version';
 
 export const EXTENSION_DIR = path.join('_extensions', 'ddq');
@@ -131,7 +132,7 @@ export function pruneDiagramCache(folder: string): number {
     }
     let n = 0;
     for (const e of entries) {
-        if (e.isFile() && /^(mmd|puml)-/.test(e.name)) {
+        if (e.isFile() && isDiagramCache(e.name)) {
             fs.rmSync(path.join(diagrams, e.name));
             n++;
         }

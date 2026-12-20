@@ -68,7 +68,7 @@ function makeWorkspace(root) {
         path.join(dir, '_quarto.yml'),
         'project:\n  type: ddq\nbook:\n  chapters:\n    - index.qmd\n    - chapters/01-overview/index.qmd\n'
     );
-    fs.writeFileSync(path.join(dir, 'index.qmd'), '# 本書について {.unnumbered}\n\n前書き。\n');
+    fs.writeFileSync(path.join(dir, 'index.qmd'), '# 本書について {.unnumbered}\n\n前書き。\n\n式 $x^2$。\n');
     // 執筆フォルダの目印は _quarto.yml の project.type: ddq（機構が無くても見分けられる）
     fs.writeFileSync(
         path.join(dir, 'chapters', '01-overview', 'index.qmd'),

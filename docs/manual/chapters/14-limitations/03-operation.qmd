@@ -14,7 +14,7 @@ PDF と HTML は同じ作業フォルダ（`_book`）を使うため、**あと�
 | `<執筆フォルダ>/_extensions/ddq/` の機構ファイル | DDQ Template に入っている原本（**DDQ: 機構を更新** で上書きされる） |
 | `<執筆フォルダ>/_book/` | 原稿 |
 | `<執筆フォルダ>/design-doc.pdf` | 原稿（中間版・発行版） |
-| `<執筆フォルダ>/diagrams/mmd-*.svg` | mermaid のコードブロック |
+| `<執筆フォルダ>/diagrams/mmd-<16桁の16進数>.svg` | mermaid のコードブロック |
 
 ### パスに CP932 に無い文字を使えない（Windows）
 

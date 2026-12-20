@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -152,6 +153,18 @@ describe('populate / initRepository', () => {
         expect(read('docs/index.qmd')).toBe('# 書いた原稿');
         expect(fs.existsSync(path.join(dir, 'docs', '_quarto.yml'))).toBe(false);
         expect(checkMechanism(path.join(dir, 'docs'), templateDir).kind).toBe('current');
+    });
+
+    it('雛形の Git 除外規則は本文のキャッシュだけを除き、静的図を追跡できる', () => {
+        initRepository(dir, 'order', templateDir);
+        const git = (...args: string[]) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim();
+        git('init', '--quiet');
+        const cache = 'order/diagrams/mmd-0123456789abcdef.svg';
+        const ignored = git('check-ignore', '--', cache, 'order/diagrams/mmd-overview.svg',
+            'order/diagrams/mmd-overview.mmd', 'order/diagrams/mmd-0123456789abcdef.mmd',
+            'order/diagrams/mmd-0123456789abcdeg.svg', 'order/diagrams/mmd-0123456789abcde.svg',
+            'order/diagrams/mmd-0123456789abcdef0.svg');
+        expect(ignored).toBe(cache);
     });
 
     it('リポジトリ直下のファイル（ドット始まりに付け替え）と README の執筆フォルダ名', () => {

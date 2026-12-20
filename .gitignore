@@ -13,10 +13,10 @@ _book/
 design-doc.pdf
 index.typ
 /examples/*/_extensions/ddq/
-/examples/*/diagrams/mmd-*.svg
+/examples/*/diagrams/mmd-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].svg
 /examples/*/.gitignore
 
 # ==== 利用マニュアル（docs/manual）。機構と図のキャッシュは発行のたびに拡張が置く ====
 /docs/manual/_extensions/ddq/
-/docs/manual/diagrams/mmd-*.svg
+/docs/manual/diagrams/mmd-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].svg
 /docs/manual/.gitignore

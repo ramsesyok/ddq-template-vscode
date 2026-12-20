@@ -33,7 +33,8 @@ git push origin v0.1.1
 2. `npm run verify` と `npm run test:host`（CI と同じ検査）。
 3. 本書を作る（`npm run manual`。拡張が mermaid を描き、Quarto で PDF・HTML にする）。
    日本語の書体（`lib.typ` の Meiryo UI・BIZ UDGothic）が無ければ、先に Windows の日本語の追加フォントを入れる。
-4. VSIX を作る（`vsce package`）。
+4. `npm run package` で VSIX を作る。minor が奇数ならプレリリース属性を付け、偶数なら正式版として作る。
+   CI は VSIX 内の版と属性を照合してから成果物を保存する。
 5. 次の資産と `SHA256SUMS.txt` を、GitHub Release の**下書き**に添付する。
 
 ::: {.tbl caption="リリースの資産" label="tbl-release-files" tbl-colwidths="[40,60]"}

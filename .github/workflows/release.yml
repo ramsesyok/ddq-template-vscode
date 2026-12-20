@@ -18,6 +18,8 @@ on:
       - .github/workflows/release.yml
       - .github/actions/jp-fonts/**
       - scripts/release-assets.mjs
+      - scripts/package-vsix.mjs
+      - scripts/check-vsix-channel.py
       - tests/host/manual.mjs
       - tests/host/manual-index.js
       - tests/host/vscode.mjs
@@ -95,6 +97,9 @@ jobs:
 
       - name: VSIX を作る
         run: npm run package
+
+      - name: VSIX の版とプレリリース属性を照合
+        run: python scripts/check-vsix-channel.py
 
       - name: 資産を集める
         shell: bash

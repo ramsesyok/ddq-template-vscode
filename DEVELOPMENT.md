@@ -173,8 +173,9 @@ npm run manual -- examples/docs   # ほかの執筆フォルダ
   執筆フォルダの `_extensions/ddq/_extension.yml` と図のキャッシュのキーに入り、拡張はこれと自分の版を比べます
 - 形は数字 3 つの `major.minor.patch` だけです（Marketplace は `4.0.0-beta3` のような接尾辞を受け付けません）。
   0.1.0 から始め、1.0.0 を最初の正式版にします
-- プレリリースは `vsce publish --pre-release` で出し、minor を奇数にします（例: 0.1.x・0.3.x がプレリリース、
-  0.2.0・1.0.0 が正式。VSCode の推奨）。Marketplace は同じ版を 2 度公開できないので、出し直すときは patch を上げます
+- `npm run package` は minor が奇数なら `vsce package --pre-release`、偶数なら `vsce package` で VSIX を作ります
+  （例: 0.1.x・0.3.x がプレリリース、0.2.0・1.0.0 が正式）。CI は配布前に VSIX 内の版とプレリリース属性を照合します。
+  Marketplace は同じ版を 2 度公開できないので、出し直すときは patch を上げます
 - 上げるときは `npm version <版> --no-git-tag-version` と `template/VERSION` を一緒に直します。`src/version.test.ts` が
   形と一致（`package-lock.json` を含む）を照合します
 

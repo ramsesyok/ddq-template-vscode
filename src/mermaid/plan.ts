@@ -18,6 +18,11 @@ import { mermaidBlocks } from './blocks';
 /** 執筆フォルダの中で見ないフォルダ（生成物・依存・Git） */
 const SKIP_DIRS = new Set(['_book', '.quarto', '_freeze', 'node_modules', '.git']);
 
+/** 本文から生成した SVG の名前（旧 PlantUML のキャッシュも同じ形）。 */
+export function isDiagramCache(name: string): boolean {
+    return /^(?:mmd|puml)-[0-9a-f]{16}\.svg$/.test(name);
+}
+
 /** フィルタの `cache_key` と同じ（`\n\0\n` でつないだ SHA-1 の先頭 16 桁） */
 export function cacheKey(parts: string[]): string {
     return createHash('sha1').update(parts.join('\n\0\n'), 'utf8').digest('hex').slice(0, 16);

@@ -15,7 +15,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 
-import { type MermaidJob, manifestVersion, mermaidJsVersion, planMermaid, svgHeader } from './plan';
+import { type MermaidJob, isDiagramCache, manifestVersion, mermaidJsVersion, planMermaid, svgHeader } from './plan';
 
 /** 1 図の上限 */
 const FIGURE_TIMEOUT_MS = 20000;
@@ -167,8 +167,8 @@ export async function renderStaticDiagrams(
     } catch {
         return undefined;
     }
-    const caches = names.filter((n) => n.startsWith('mmd-')).length;
-    const inputs = names.filter((n) => !n.startsWith('mmd-') && /\.mmd$/i.test(n)).map((n) => path.join(diagrams, n));
+    const caches = names.filter(isDiagramCache).length;
+    const inputs = names.filter((n) => /\.mmd$/i.test(n) && !isDiagramCache(n.replace(/\.mmd$/i, '.svg'))).map((n) => path.join(diagrams, n));
     const items = inputs.map((input) => ({
         source: (readOr(input) ?? '').replace(/^\uFEFF/, ''),
         out: input.replace(/\.mmd$/i, '.svg')

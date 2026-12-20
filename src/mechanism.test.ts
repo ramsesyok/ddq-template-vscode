@@ -72,13 +72,13 @@ describe('updateMechanism', () => {
 
     it('版が変わったら図のキャッシュ（mmd-* / puml-*）だけを捨てる。同じ版の修復では捨てない', () => {
         write(path.join(EXTENSION_DIR, '_extension.yml'), 'version: "0.0.1"\n');
-        for (const f of ['mmd-1.svg', 'puml-2.svg', 'order-flow.mmd', 'order-flow.svg']) write(path.join('diagrams', f), '<svg/>');
+        for (const f of ['mmd-0123456789abcdef.svg', 'puml-fedcba9876543210.svg', 'mmd-overview.mmd', 'mmd-overview.svg', 'puml-note.svg', 'order-flow.mmd', 'order-flow.svg']) write(path.join('diagrams', f), '<svg/>');
         expect(updateMechanism(dir, templateDir)).toEqual({ from: '0.0.1', to: version, pruned: 2 });
-        expect(fs.readdirSync(path.join(dir, 'diagrams')).sort()).toEqual(['order-flow.mmd', 'order-flow.svg']);
+        expect(fs.readdirSync(path.join(dir, 'diagrams')).sort()).toEqual(['mmd-overview.mmd', 'mmd-overview.svg', 'order-flow.mmd', 'order-flow.svg', 'puml-note.svg']);
 
-        write(path.join('diagrams', 'mmd-3.svg'), '<svg/>');
+        write(path.join('diagrams', 'mmd-abcdef0123456789.svg'), '<svg/>');
         expect(updateMechanism(dir, templateDir).pruned).toBe(0);
-        expect(fs.existsSync(path.join(dir, 'diagrams', 'mmd-3.svg'))).toBe(true);
+        expect(fs.existsSync(path.join(dir, 'diagrams', 'mmd-abcdef0123456789.svg'))).toBe(true);
     });
 
     it('執筆フォルダでなければ書かない', () => {

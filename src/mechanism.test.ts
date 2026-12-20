@@ -81,6 +81,15 @@ describe('updateMechanism', () => {
         expect(fs.existsSync(path.join(dir, 'diagrams', 'mmd-3.svg'))).toBe(true);
     });
 
+    it('フィルタが欠けていても、新しい版の機構と残存ファイルを保つ', () => {
+        write(path.join(EXTENSION_DIR, '_extension.yml'), 'version: "99.0.0"');
+        write(path.join(EXTENSION_DIR, 'lib.typ'), '// 新しい版');
+        expect(() => updateMechanism(dir, templateDir)).toThrow(/99\.0\.0/);
+        expect(read(path.join(EXTENSION_DIR, '_extension.yml'))).toBe('version: "99.0.0"');
+        expect(read(path.join(EXTENSION_DIR, 'lib.typ'))).toBe('// 新しい版');
+        expect(fs.existsSync(path.join(dir, EXTENSION_DIR, 'design-doc.lua'))).toBe(false);
+    });
+
     it('執筆フォルダでなければ書かない', () => {
         fs.rmSync(path.join(dir, '_quarto.yml'));
         expect(() => updateMechanism(dir, templateDir)).toThrow(/_quarto.yml がありません/);

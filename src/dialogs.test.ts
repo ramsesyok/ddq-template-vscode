@@ -586,8 +586,9 @@ describe('機構を更新（コマンド）', () => {
         ]);
     });
 
-    it('拡張より新しい機構は古い版に戻さない', async () => {
+    it.each([true, false])('拡張より新しい機構は古い版に戻さない（フィルタあり: %s）', async (hasFilter) => {
         setVersion(docs, '99.0.0');
+        if (!hasFilter) fs.unlinkSync(path.join(docs, EXTENSION_DIR, 'design-doc.lua'));
         expect(await fake.run('ddqTemplate.update', Uri.file(docs))).toBe('mismatch');
         expect(fake.shown('showWarningMessage')).toEqual([expect.stringContaining('戻しません')]);
         expect(fs.readFileSync(path.join(docs, EXTENSION_DIR, '_extension.yml'), 'utf8')).toContain('99.0.0');

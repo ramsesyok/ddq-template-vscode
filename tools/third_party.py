@@ -41,6 +41,7 @@ INPUTS = [
 # vitest（テスト）と vscode（エディタが提供）はバンドルされない
 EXTENSION_BUNDLED = ["react", "react-dom", "scheduler"]
 LICENSE_FILE = re.compile(r"^(licen[cs]e|copying|notice|copyright|unlicense|ofl|font_notice)([-._].*)?$", re.I)
+SCRIPT_SUFFIXES = {".js", ".cjs", ".mjs", ".jsx", ".ts", ".cts", ".mts", ".tsx"}
 # 下位フォルダのライセンス（移植元のコード・同梱フォントなど。例: merman の THIRD_PARTY_LICENSES/、
 # ratex-katex-fonts の fonts/OFL.txt）も配る物の一部なので拾う。試験・例のものは除く
 SKIP_DIRS = {"tests", "test", "benches", "examples", "node_modules", "target", ".git"}
@@ -80,7 +81,7 @@ def license_texts(pkg_dir: Path, depth: int = 1) -> list[tuple[str, str]]:
 
     def visit(d: Path, level: int):
         for p in sorted(d.iterdir(), key=lambda p: p.name.lower()):
-            if p.is_file() and LICENSE_FILE.match(p.name):
+            if p.is_file() and LICENSE_FILE.match(p.name) and p.suffix.lower() not in SCRIPT_SUFFIXES:
                 text = p.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
                 # 行末の空白だけ落とす（本文の意味は変わらない。git diff --check を汚さない）
                 text = "\n".join(line.rstrip() for line in text.splitlines()).strip()

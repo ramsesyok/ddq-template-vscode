@@ -61,8 +61,9 @@ export function folderVersionOf(manifest: string): string | undefined {
 function readOr(file: string): string | undefined {
     try {
         return fs.readFileSync(file, 'utf8');
-    } catch {
-        return undefined;
+    } catch (e) {
+        if ((e as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+        throw e;
     }
 }
 
@@ -89,8 +90,10 @@ export function checkMechanism(folder: string, templateDir: string): MechanismSt
     if (manifest === undefined) return { kind: 'missing', bundled };
     const folderVersion = folderVersionOf(manifest);
     const lua = readOr(path.join(ext, 'design-doc.lua'));
+    if (lua?.includes('DDQ_BIN')) return { kind: 'legacy', folderVersion, bundled };
+    const comparison = folderVersion === undefined ? undefined : compareVersions(folderVersion, bundled);
+    if (comparison === 1) return { kind: 'newer', folderVersion, bundled };
     if (lua === undefined) return { kind: 'missing', folderVersion, bundled };
-    if (lua.includes('DDQ_BIN')) return { kind: 'legacy', folderVersion, bundled };
     if (folderVersion === bundled) {
         const same =
             sameText(manifest, bundledManifest(templateDir)) &&
@@ -100,9 +103,8 @@ export function checkMechanism(folder: string, templateDir: string): MechanismSt
             });
         return { kind: same ? 'current' : 'modified', folderVersion, bundled };
     }
-    const c = folderVersion === undefined ? undefined : compareVersions(folderVersion, bundled);
-    if (c === undefined) return { kind: 'unknown', folderVersion, bundled };
-    return { kind: c < 0 ? 'older' : 'newer', folderVersion, bundled };
+    if (comparison === undefined) return { kind: 'unknown', folderVersion, bundled };
+    return { kind: comparison < 0 ? 'older' : 'modified', folderVersion, bundled };
 }
 
 /** 一時ファイルから置き換える（途中で止まっても機構が書きかけのバイト列にならない） */
@@ -148,9 +150,12 @@ export function updateMechanism(folder: string, templateDir: string): UpdateResu
         throw new Error(`${folder} に _quarto.yml がありません（執筆フォルダではありません）`);
     }
     const ext = path.join(folder, EXTENSION_DIR);
+    const state = checkMechanism(folder, templateDir);
+    const { folderVersion: from, bundled: to } = state;
+    if (state.kind === 'newer') {
+        throw new Error(`機構（${from}）は拡張（${to}）より新しいので、戻しません。`);
+    }
     fs.mkdirSync(ext, { recursive: true });
-    const to = bundledVersion(templateDir);
-    const from = folderVersionOf(readOr(path.join(ext, MANIFEST)) ?? '');
     for (const name of MECHANISM_FILES) {
         replaceFile(path.join(ext, name), fs.readFileSync(path.join(templateDir, name), 'utf8'));
     }

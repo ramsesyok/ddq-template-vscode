@@ -8,6 +8,7 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 
+import type { Placed } from '../mechanism';
 import { stopAll } from './run';
 
 export type Settings = {
@@ -65,4 +66,29 @@ export function activateLaunch(context: vscode.ExtensionContext): void {
 export function deactivateLaunch(): void {
     closing = true;
     stopAll();
+}
+
+/** 執筆フォルダ名・リポジトリ名の検査（区切り文字など + Windows で作れない名前）。null なら可。 */
+export function validateFolderName(name: string): string | null {
+    const trimmed = name.trim();
+    if (trimmed === '') return '名前を入れてください。';
+    if (trimmed === '.' || trimmed === '..') return '. や .. は使えません。';
+    if (/[\\/]/.test(trimmed)) return 'フォルダ名だけを入れてください（区切り文字は使えません）。';
+    if (/[<>:"|?*]/.test(trimmed)) return '< > : " | ? * は使えません。';
+    if (/[. ]$/.test(trimmed)) return '末尾に . や空白は置けません。';
+    return null;
+}
+
+/** `root` の中（`root` 自身を含む）にある執筆フォルダ。 */
+export function writingFoldersIn(root: string, writingFolders: string[]): string[] {
+    const prefix = root.endsWith(path.sep) ? root : root + path.sep;
+    return writingFolders.filter((dir) => dir === root || dir.startsWith(prefix));
+}
+
+/** 置いたファイルを出力チャネルに書く（init / add） */
+export function reportPlacement(title: string, placed: Placed) {
+    const out = channel();
+    out.appendLine(`\n> ${title}`);
+    for (const p of placed.created) out.appendLine(`  作成: ${p}`);
+    for (const p of placed.skipped) out.appendLine(`  既にあるので残しました: ${p}`);
 }

@@ -60,7 +60,7 @@ CP932 に無い文字だけは使えない（@sec-ascii-path）。
 雛形のままでは文書にならない。作成に続けて次を手で直す。
 
 1. `<執筆フォルダ>/_quarto.yml` … 表題（`title`）・資料番号（`doc-number`）・
-   章の並び（`chapters:`）、社内の様式を使うならページ様式（`page-style`）→ 次項
+   章の並び（`chapters:`）、外枠などを変えるならページ様式（`page-style`）→ 次項
 2. `<執筆フォルダ>/index.qmd`（前付け）… 改正履歴・用語を書き換える
 3. `<執筆フォルダ>/chapters/` … 章立てを作る（@sec-chapters）
 4. コミット → 執筆者へ共有する（DDQ Template の入手先と利用マニュアルもあわせて知らせる）
@@ -112,7 +112,7 @@ ddq:
 | `page-style`   | ―      | PDF のページ様式のファイル（執筆フォルダからのパス）。省くと枠なしの既定の様式（@sec-page-style） |
 | `doc-number`   | ―      | 資料番号。ページ様式が各ページに出す                              |
 | `doc-revision` | 空      | 改訂記号（`A`〜`Z` / `NC`）。`doc-number` の末尾に結合（`SD-2026-001A`） |
-| `company-ja`・`company-en` | ― | 会社名（日本語・英語）。社内の会社様式のスペック様式（`spec_border`）が外枠の下に出す。既定の様式では効かない |
+| `company-ja`・`company-en` | ― | 会社名（日本語・英語）。ページ様式に渡される。既定の様式では出ない（@sec-page-style-make） |
 | `cover`        | `false` | 表紙（タイトルページ）を出すか                                    |
 | `page-start`   | `1`     | PDF の開始ページ番号。表紙・前書きを別文書で作り、その続きとして綴じるときに使う |
 | `pagebreak-level` | `1`  | 見出しの先頭で自動改ページする最深レベル。`0`=しない、`1`=章、`2`=章と節（各章で2つ目以降の節のみ） |
@@ -129,16 +129,35 @@ PDF の並びは既定で（表紙）→ 前付け → 目次 → 本文とな�
 PDF の余白・外枠・資料番号・ページ番号は**ページ様式**が決める。拡張に入っている
 **既定の様式**は枠の無いもので、各ページの右上に資料番号、下の中央に「n / N」を出す。
 
-社内の様式（外枠・資料番号欄・表題欄・社名など）を使うときは、様式のファイル（`.typ`）を
-執筆フォルダに置き、`_quarto.yml` にそのパスを書く。
+ページ様式は 1 つのファイル（`.typ`）である。既定の様式を写して書き換えれば、外枠を付けるなどの変更が
+原稿を直さずにできる。
 
-```yaml
-ddq:
-  page-style: page-style.typ   # 執筆フォルダからのパス（例: page_styles/page-style.typ）
+1. `_extensions/ddq/page-style-plain.typ` を、執筆フォルダの直下に `page-style.typ` として写す。
+2. `_quarto.yml` にパスを書く。
+
+   ```yaml
+   ddq:
+     page-style: page-style.typ   # 執筆フォルダからのパス
+   ```
+
+3. `page-style.typ` を書き換える（下の例）。
+4. **DDQ: PDF を作成** で確かめ、`page-style.typ` と `_quarto.yml` をコミットする。
+
+外枠を付けるには、`_furniture` の先頭に次の `place(…)` を足す。縦ページ・横ページ・IPO 図のページの
+すべてに枠が付く。
+
+```typst
+#let _furniture(meta, margin) = context {
+  // 外枠。本文の余白より 3mm 外側に描く
+  place(top + left, pad(
+    left: margin.left - 3mm, right: margin.right - 3mm,
+    top: margin.top - 3mm, bottom: margin.bottom - 3mm,
+    rect(width: 100%, height: 100%, stroke: 0.8pt + black)))
 ```
 
-様式のファイルはリポジトリにコミットし、執筆者全員が同じものを使う。社内の会社様式は
-テンプレートの保守者が別に配る（拡張には入っていない）。
+あわせて `HEAD-Y` と `FOOT-Y` を `7mm` にする。資料番号とページ番号が用紙の端に寄り、余白の狭い横ページでも
+枠に重ならない。枠の線の太さは `0.8pt` を、本文の余白は `PORTRAIT-MARGIN`・`LANDSCAPE-MARGIN`・`IPO-MARGIN` を
+書き換えて変える。
 
 ::: {.tbl caption="ページ様式が決めるもの" label="tbl-page-style" tbl-colwidths="[30,70]"}
 | 項目 | 内容 |
@@ -149,15 +168,7 @@ ddq:
 :::
 
 本文の書き方・目次・章番号・図表番号・表の組み方はページ様式に関係なく同じである。
-様式を差し替えても原稿を書き直す必要はない。様式のファイルの作り方は @sec-page-style-make と既定の様式 `_extensions/ddq/page-style-plain.typ` の
-先頭の説明に、外枠の書き換え方は @sec-page-style-frame にある。
-
-::: {.callout-note}
-社内の会社様式には、外枠と資料番号の枠を描く**外枠様式**（`page_border`）と、外枠の上部に
-表題欄（スペック番号・改訂符号）、外枠の下に会社名を描く**スペック様式**（`spec_border`）がある。
-どちらにするかは `page-style` に書くファイルで選ぶ。`company-ja` / `company-en` はスペック様式のときだけ効き、
-外枠様式と既定の様式では書いても何も出ない。
-:::
+ファイルの作りと、書き換えるときの注意は @sec-page-style-make にある。
 
 #### 開始ページ番号（`page-start`） {#sec-page-start}
 

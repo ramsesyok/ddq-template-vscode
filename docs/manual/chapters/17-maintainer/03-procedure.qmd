@@ -9,7 +9,7 @@
    npm run verify
    ```
 
-3. 実拡張ホストで、表エディタ・mermaid の描画・作成・追加・発行（既定の様式と会社様式）を確かめる。
+3. 実拡張ホストで、表エディタ・mermaid の描画・作成・追加・発行（既定の様式と、外枠を付けた様式）を確かめる。
 
    ```bat
    npm run test:host
@@ -22,7 +22,7 @@
    npm run manual -- examples\docs
    ```
 
-   様式（`lib.typ`・ページ様式）を直したときは、会社様式でも PDF を作り、直す前の PDF と頁画像で比べる
+   様式（`lib.typ`・ページ様式）を直したときは、サンプル文書を直す前の PDF と頁画像で比べる
    （`DEVELOPMENT.md` の「PDF のページ様式」）。
 
 5. 変更をプルリクエストにし、CI（`.github/workflows/ci.yml`）が通ってから `main` に入れる。

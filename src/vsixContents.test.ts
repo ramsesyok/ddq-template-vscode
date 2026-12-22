@@ -3,7 +3,7 @@
  *
  * - 入れるもの: 拡張本体と Webview のバンドル、同梱のテンプレート（機構・雛形・mermaid.min.js）、
  *   README・CHANGELOG・LICENSE・THIRD-PARTY-NOTICES.md
- * - 入れないもの: 会社様式（styles/。Marketplace に載せない。AGENTS.md）、見本の執筆フォルダ（examples/）、
+ * - 入れないもの: 見本の執筆フォルダ（examples/）、
  *   開発用の道具（tools/・scripts/・tests/）、ソース（src/）、利用マニュアル（docs/）、ソースマップ
  */
 
@@ -42,7 +42,7 @@ describe('VSIX に入るファイル', () => {
         expect(files).toContain(file);
     });
 
-    it.each(['styles/', 'examples/', 'tools/', 'scripts/', 'tests/', 'src/', 'docs/', 'sample/', 'node_modules/'])(
+    it.each(['examples/', 'tools/', 'scripts/', 'tests/', 'src/', 'docs/', 'sample/', 'node_modules/'])(
         '%s は入らない',
         (dir) => {
             expect(files.filter((f) => f.startsWith(dir))).toEqual([]);

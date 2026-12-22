@@ -2,7 +2,7 @@
 
 設計書テンプレート **design-doc-quarto-template**（略称 ddq）で設計書を書くための VSCode 拡張です。
 Markdown（Quarto）で書いた原稿から、PDF とレビュー用の HTML を作ります。
-PDF の既定のページ様式は枠なしです。社内様式などを使う場合は、執筆フォルダにページ様式を置いて切り替えられます。
+PDF の既定のページ様式は枠なしです。外枠を付けるなど、ページの見た目は 1 つのファイルで変えられます。
 
 - **作成** … 設計書リポジトリを新しく作る。2 つ目以降の文書（執筆フォルダ）を足す
 - **発行** … PDF / HTML の作成（Mermaid の図は拡張が描く）と、図の変換を VSCode から実行する
@@ -83,22 +83,34 @@ GitHub Repositories などの仮想ワークスペースでは拡張全体が無
 | 執筆フォルダの方が新しい | 更新は出しません（機構を古い版に戻してしまうため）。拡張を更新してください |
 | 機構が無い・旧版（ddq コマンド用） | この拡張では発行できないので、**機構を更新して続ける** かを聞きます |
 
-### PDF のページ様式
+### PDF の外枠を変える（ページ様式）
 
-PDF の余白・外枠・資料番号・ページ番号は「ページ様式」が決めます。拡張に入っているのは
-**枠の無い既定の様式**（右上に資料番号、下の中央に「n / N」）です。
+PDF の余白・外枠・資料番号・ページ番号は「ページ様式」という 1 つのファイルが決めます。
+既定は**枠の無い様式**（右上に資料番号、下の中央に「n / N」）です。写して書き換えれば、原稿を直さずに変えられます。
 
-社内様式など別の様式を使うときは、様式のファイル（`.typ`）を執筆フォルダに置き、`_quarto.yml` に書きます。
+1. 執筆フォルダの `_extensions/ddq/page-style-plain.typ` を、執筆フォルダの直下に `page-style.typ` として写します。
+2. `_quarto.yml` で選びます。
 
-```yaml
-ddq:
-  page-style: page-style.typ   # 執筆フォルダからのパス
-```
+   ```yaml
+   ddq:
+     page-style: page-style.typ   # 執筆フォルダからのパス
+   ```
 
-様式のファイルは、縦ページ・横ページ・IPO 図のページの余白と背景を返す 3 つの関数
-（`portrait` / `landscape` / `ipo`）を持ちます。作り方は既定の様式
-`_extensions/ddq/page-style-plain.typ` の先頭にあります。`ddq.company-ja` / `company-en` は、
-それを使う様式（社内の会社様式のスペック様式）のときだけ効きます。
+3. `page-style.typ` を書き換えます。外枠を付けるなら、`_furniture` の先頭に `place(…)` を足します。
+
+   ```typst
+   #let _furniture(meta, margin) = context {
+     // 外枠。本文の余白より 3mm 外側に描く
+     place(top + left, pad(
+       left: margin.left - 3mm, right: margin.right - 3mm,
+       top: margin.top - 3mm, bottom: margin.bottom - 3mm,
+       rect(width: 100%, height: 100%, stroke: 0.8pt + black)))
+   ```
+
+   横ページで資料番号・ページ番号が枠に重ならないよう、`HEAD-Y` と `FOOT-Y` を `7mm` にします。
+
+これで縦ページ・横ページ・IPO 図のページのすべてに外枠が付きます。余白や線の太さも同じファイルで変えられます。
+ファイルの作りは先頭の説明にあります。
 
 ---
 

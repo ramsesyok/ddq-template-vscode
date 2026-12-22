@@ -1,5 +1,10 @@
 # 変更履歴
 
+## 次の版（未公開）
+
+- 会社様式（`styles/`）とその見本（`examples/company/`・`examples/company-spec/`）をこのリポジトリから外した。
+  README と利用マニュアルは、既定のページ様式を写して外枠などを変える手順に書き直した。`ddq.page-style` の動きは変わらない
+
 ## 0.1.0（未公開）
 
 ddq CLI を使わない Marketplace 向けの拡張（`ramsesyok.ddq-template-vscode`）として作り直す最初の版。

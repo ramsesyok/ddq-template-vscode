@@ -22,8 +22,6 @@ ddq-template-vscode/
 │   ├── vendor/mermaid.min.js … mermaid 本体（版固定。拡張の Webview が読む）
 │   └── scaffold/            … 設計書リポジトリの雛形（作成・執筆フォルダの追加で展開する）
 │
-├── styles/page_border/      … 会社様式の外枠様式（page-style.typ）。拡張には入れず、社内で別に配る
-├── styles/spec_border/      … 会社様式のスペック様式（page-style.typ。表題欄・会社名）。同上
 ├── src/                     … 拡張の TypeScript（作成・発行・mermaid の描画・表エディタ）
 ├── tests/                   … 実拡張ホストでの検証（tests/host/）と契約・図の比較用の資料
 ├── scripts/                 … オフライン検査・脆弱性検査・本書のビルド
@@ -34,9 +32,7 @@ ddq-template-vscode/
 │   └── pure-extension-study.md … 拡張の設計の検討（CLI を外す方針・mermaid の描画・ページ様式）
 │
 └── examples/
-    ├── docs/                … サンプル文書（受注管理システム 基本設計書。mermaid・IPO 図・表の実例）
-    ├── company/             … 会社様式（外枠様式）の見本
-    └── company-spec/        … 会社様式（スペック様式）の見本
+    └── docs/                … サンプル文書（受注管理システム 基本設計書。mermaid・IPO 図・表の実例）
 ```
 
 `docs/manual/` と `examples/docs/` は、設計書リポジトリの執筆フォルダ（@sec-doc-repo）と

@@ -11,7 +11,7 @@ order-design/
     ├── index.qmd             … 前付け
     ├── chapters/             … 本文
     ├── diagrams/             … 静的図と生成 SVG のキャッシュ
-    ├── page-style.typ        … ページ様式（社内の様式を使うときだけ。@sec-page-style）
+    ├── page-style.typ        … ページ様式（外枠などを変えるときだけ。@sec-page-style）
     ├── design-doc.pdf        … 中間版 PDF（発行者が更新・コミット）
     └── _extensions/ddq/      … DDQ の形式、フィルタと様式（コミット）
         └── _extension.yml    … 拡張の定義と版

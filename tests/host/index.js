@@ -148,6 +148,17 @@ function hasQuarto() {
     }
 }
 
+/** 既定のページ様式に、利用マニュアル（4 章「PDF のページ様式」）の外枠の例を足したもの */
+function framedStyle() {
+    const read = (file) => fs.readFileSync(path.resolve(__dirname, '../..', file), 'utf8').replace(/\r\n/g, '\n');
+    const example = /```typst\n([\s\S]*?)```/.exec(read('docs/manual/chapters/04-authoring-doc/02-newdoc.qmd'))?.[1];
+    assert.ok(example, 'マニュアルに外枠の例が無い');
+    const head = example.slice(0, example.indexOf('\n') + 1);
+    const plain = read('template/page-style-plain.typ');
+    assert.ok(plain.includes(head), `既定の様式に、例の 1 行目が無い: ${head}`);
+    return plain.replace(head, () => example);
+}
+
 /**
  * 発行（docs/pure-extension-study.md §4）。通知のボタンは押せないので内部コマンドで同じ処理を通す。
  *   1. 機構の無い執筆フォルダの html は、更新を聞く場面で止まり「mismatch」になる
@@ -201,9 +212,8 @@ async function build(docs) {
     }
     say('発行対象に取り込んだ不正な図では PDF・HTML ともに止まる');
 
-    // ページ様式の差し替え: 会社様式（styles/page_border と styles/spec_border。VSIX には入らない）を
-    // `_` を含むパスに置き、横ページと IPO 図を含めて作る（パスが Typst のエスケープで壊れないこと・
-    // 様式の契約 portrait / landscape / ipo のどれも描けること）
+    // ページ様式の差し替え: 利用マニュアルの手順どおり、既定の様式に外枠の例を足したものを `_` を含むパスに置き、
+    // 横ページと IPO 図を含めて作る（パスが Typst のエスケープで壊れないこと・載せている例が動くこと）
     const yml = path.join(docs, '_quarto.yml');
     const manuscript = path.join(chapter, '01-overview', 'index.qmd');
     const originals = [yml, manuscript].map((file) => [file, fs.readFileSync(file, 'utf8')]);
@@ -213,20 +223,18 @@ async function build(docs) {
         '### 処理', '', '申込を確かめる。', '', '### 出力', '', '- 受付番号', ':::', ''
     ].join('\n'));
     try {
-        for (const name of ['page_border', 'spec_border']) {
-            const style = path.join(docs, 'page_styles', `${name}.typ`);
-            fs.mkdirSync(path.dirname(style), { recursive: true });
-            fs.copyFileSync(path.resolve(__dirname, `../../styles/${name}/page-style.typ`), style);
-            fs.writeFileSync(yml, `${originals[0][1]}\nddq:\n  page-style: page_styles/${name}.typ\n  doc-number: SD-0001\n`);
-            fs.rmSync(pdf, { force: true });
-            const styled = await run('pdf');
-            assert.strictEqual(styled, 'ok', `会社様式 ${name} の pdf が通らない: ${styled}`);
-            assert.ok(fs.readFileSync(pdf).subarray(0, 5).toString() === '%PDF-', `会社様式 ${name} の design-doc.pdf ができていない`);
-        }
+        const style = path.join(docs, 'page_styles', 'page_frame.typ');
+        fs.mkdirSync(path.dirname(style), { recursive: true });
+        fs.writeFileSync(style, framedStyle());
+        fs.writeFileSync(yml, `${originals[0][1]}\nddq:\n  page-style: page_styles/page_frame.typ\n  doc-number: SD-0001\n`);
+        fs.rmSync(pdf, { force: true });
+        const styled = await run('pdf');
+        assert.strictEqual(styled, 'ok', `外枠を付けたページ様式の pdf が通らない: ${styled}`);
+        assert.ok(fs.readFileSync(pdf).subarray(0, 5).toString() === '%PDF-', '外枠を付けたページ様式の design-doc.pdf ができていない');
     } finally {
         for (const [file, text] of originals) fs.writeFileSync(file, text);
     }
-    say('ddq.page-style で差し替えたページ様式（会社様式の page_border・spec_border。横ページ・IPO 図を含む）でも pdf が通る');
+    say('ddq.page-style で差し替えたページ様式（既定の様式に外枠を足したもの。横ページ・IPO 図を含む）でも pdf が通る');
 
     // 図を変換: diagrams/ に置いた .mmd を同じ名前の .svg にする
     fs.mkdirSync(path.join(docs, 'diagrams'), { recursive: true });

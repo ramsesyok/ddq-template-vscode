@@ -26,8 +26,7 @@ ddq CLI は使わない（Marketplace で配る純粋な拡張）。旧版にあ
 | `src/webviewHtml.ts` | Webview の HTML（CSP・nonce・バンドルの URI）と、読ませてよい資産の範囲（`localResourceRoots`） |
 | `src/tableEditor/` | 表エディタ（旧 ddq-table-editor の `src/` をそのまま移したもの） |
 | `template/` | 機構（フィルタ・`lib.typ`・既定のページ様式 `page-style-plain.typ` など）と雛形。拡張に同梱する |
-| `styles/page_border/` `styles/spec_border/` | 会社様式のページ様式（`page-style.typ`）。外枠様式（外枠・資料番号枠）とスペック様式（外枠・表題欄・会社名）。VSIX には入れない（`.vscodeignore`） |
-| `examples/company/` `examples/company-spec/` | 会社様式を使う見本の執筆フォルダ（外枠様式・スペック様式。原稿は同じ）。`page_styles/page_border.typ`・`spec_border.typ` は `styles/` の写し（`src/examples.test.ts` が照合）。VSIX には入れない |
+| `examples/docs/` | サンプル文書の執筆フォルダ。VSIX には入れない |
 | `docs/manual/` | 利用マニュアル（このテンプレートで書いた book）。`npm run manual` で PDF / HTML。VSIX には入れない |
 | `tools/` | 同梱の mermaid.min.js の束ね方（`mermaid-bundle/`）と、ライセンス表示 `THIRD-PARTY-NOTICES.md` を作る `third_party.py`（生成物。手で直さない）。VSIX には入れない |
 | `.github/workflows/release.yml` | タグ `v<版>` で検査・本書・VSIX を作り、GitHub Release の下書きに添付する |
@@ -54,8 +53,8 @@ ID は `ddqTemplate.*` に統一する（コマンド・設定・viewType）。�
   機構の版が拡張と違っても発行は止めない（通知と「機構を更新」だけ。機構が無い・旧 CLI 版のときだけ更新を聞く）。
   拡張より新しい版の機構は古い版に戻さない
 - PDF の余白・外枠・資料番号はページ様式（`portrait` / `landscape` / `ipo` を返す Typst のモジュール）に置き、
-  本体 `template/lib.typ` に書かない。会社固有の様式を同梱しない（Marketplace に載せない）。契約は
-  `template/page-style-plain.typ` の先頭。様式を変えたら会社様式でも PDF を作り、頁画像を比べる（DEVELOPMENT.md）
+  本体 `template/lib.typ` に書かない。会社固有の様式はこのリポジトリに置かない。契約は
+  `template/page-style-plain.typ` の先頭。`lib.typ` や様式を変えたら見本 `examples/docs` の PDF を作り、直す前と頁画像を比べる（DEVELOPMENT.md）
 - 子プロセス（quarto）を起動するのは `src/runtime/run.ts` だけ（拡張の終了で孫ごと止めるため）。機能モジュール
   （build / init / add）は互いの画面を import せず、共有するものは `src/runtime/launch.ts` に置く
 

@@ -14,6 +14,7 @@
 | 途中のページから始める | `ddq.page-start: 5`                          | 4章  |
 | 節ごとに改ページする   | `ddq.pagebreak-level: 2`                     | 4章  |
 | 章で改ページしない     | `ddq.pagebreak-level: 0`                     | 4章  |
+| 番号付きリストの記号を変える | `ddq.list-numbering: ["1.", "(1)", …]`（5 つ） | 4章  |
 | 目次を表紙の次に出す   | `ddq.toc-position: top`（既定は前付けの後）  | 7章  |
 | 前付けの途中に目次     | 目次位置に `#design-toc()`               | 7章  |
 | 章を増減・並べ替える   | `book.chapters` の一覧                 | 4章  |

@@ -844,7 +844,7 @@ end
 --    3. 測定値を記録する。 {#num-proc-3}
 --    手順 @num-proc-3 で記録した値を報告する。   → PDF「手順 (3) で」/ HTML「手順 3 で」
 --  表示は参照先の項目の記号そのもの（自分の段だけ。親の番号は付けない）。PDF は深さで
---  (1)→①→(ア)→a)→(a)（lib.typ の ENUM-NUMBERING）、HTML は 1, 2, 3…（ブラウザの番号）。
+--  (1)→①→(ア)→a)→(a)（ddq.list-numbering で変えられる）、HTML は 1, 2, 3…（ブラウザの番号）。
 --
 --  Pandoc は見出しと違ってリスト項目の {#…} を属性として読まず、ただの文字（Str）として
 --  渡す。そこで項目の最初の段落の末尾の文字をつなげて {#num-…} に合うかを見て取り除き、
@@ -860,7 +860,7 @@ end
 --  あわせて PDF の「途中の番号から始まるリスト」（3. から書いたリスト）を直す。Pandoc は
 --  start ≠ 1 のリストに #set enum(numbering: "1.", start: 3) を付けるため、記号が (3) でなく
 --  「3.」になっていた（参照の (3) と食い違う）。start を Pandoc に渡さず、自前の
---  #set enum(start: 3) で包んで記号を ENUM-NUMBERING のままにする。set は入れ子のリストにも
+--  #set enum(start: 3) で包んで記号を細別番号のままにする。set は入れ子のリストにも
 --  効いてしまうので、包んだリストの直下の入れ子は自分の start で包み直す。
 -- ============================================================
 local num_labels = {}          -- id -> 表示（HTML 用。typst は lib.typ が作る）
@@ -1069,6 +1069,56 @@ function Pandoc(doc)
   return doc
 end
 
+-- ddq.list-numbering（番号付きリストの 1〜5 段目の書式）を確かめて typst-show.typ に渡す。
+-- Typst の numbering は書式の誤りを黙って別の記号にすることがある（"Item 1" は先頭の I を
+-- 番号とみなして I, II になる）。そこで「記号 1 つ＋かっこ・句読点」だけを通す。HTML の記号は
+-- 変わらないが、執筆者の確認でも誤りに気づけるように、検査は HTML でも行う。
+local LIST_SYMBOLS = { '1', '①', 'ア', 'イ', 'あ', 'い', '一', 'a', 'A', 'i', 'I' }
+local LIST_AFFIXES = '()（）[]［］〔〕「」.．,、-:'
+local function only_affixes(s)
+  for _, cp in utf8.codes(s) do
+    if not LIST_AFFIXES:find(utf8.char(cp), 1, true) then return false end
+  end
+  return true
+end
+
+local function valid_list_pattern(s)
+  -- 引用符の無い 1. は YAML の数値になり「1」で届く。書いたとおりに出ないので、飾りの無い 1 は通さない
+  if s == '1' then return false end
+  for _, symbol in ipairs(LIST_SYMBOLS) do
+    local from, to = s:find(symbol, 1, true)
+    if from and only_affixes(s:sub(1, from - 1)) and only_affixes(s:sub(to + 1)) then return true end
+  end
+  return false
+end
+
+local function list_numbering(meta)
+  local value = pandoc.utils.type(meta.ddq) == 'table' and meta.ddq['list-numbering'] or nil
+  if value == nil then return end
+  local function fail(reason)
+    -- Quarto は error() を表示用に差し替えていて、発行が止まらない。ここで終了させる。
+    io.stderr:write('[DDQ] ddq.list-numbering ' .. reason ..
+      '\n  例: list-numbering: ["(1)", "①", "(ア)", "a)", "(a)"]\n')
+    os.exit(1)
+  end
+  if pandoc.utils.type(value) ~= 'List' then fail('には、1〜5 段目の書式を [ ] の中に 5 つ並べてください。') end
+  if #value ~= 5 then
+    fail('には、1〜5 段目の書式を 5 つ並べてください（いまは ' .. #value .. ' つです）。')
+  end
+  local patterns = {}
+  for level, item in ipairs(value) do
+    local kind = pandoc.utils.type(item)
+    local text = (kind == 'Inlines' or kind == 'string') and pandoc.utils.stringify(item) or ''
+    if not valid_list_pattern(text) then
+      fail('の ' .. level .. ' 段目「' .. text .. '」は使えません。' .. table.concat(LIST_SYMBOLS, ' ') ..
+        ' のどれか 1 つをかっこ・句読点で飾り、引用符で囲んでください。')
+    end
+    patterns[level] = '"' .. text .. '"'
+  end
+  meta['ddq-list-numbering'] = pandoc.MetaInlines{
+    pandoc.RawInline('typst', '(' .. table.concat(patterns, ', ') .. ')')}
+end
+
 -- ============================================================
 --  フィルタの順序: 文書全体の下準備 → 各要素の変換
 --
@@ -1078,6 +1128,7 @@ end
 --  2 段目は、定義されたグローバル関数を要素名で集めて作る（関数を足したときに書き漏らさない）。
 -- ============================================================
 local function prepare(doc)
+  list_numbering(doc.meta)
   crossref_options = doc.meta.crossref or pandoc.MetaMap({})
   if IS_HTML then
     -- These three categories use DDQ's decimal sequence. The HTML

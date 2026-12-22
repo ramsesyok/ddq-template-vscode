@@ -231,6 +231,17 @@ async function build(docs) {
         const styled = await run('pdf');
         assert.strictEqual(styled, 'ok', `外枠を付けたページ様式の pdf が通らない: ${styled}`);
         assert.ok(fs.readFileSync(pdf).subarray(0, 5).toString() === '%PDF-', '外枠を付けたページ様式の design-doc.pdf ができていない');
+
+        // 番号付きリストの記号: 書式が正しければ通り、誤りがあれば Quarto の発行まで止まる
+        fs.appendFileSync(manuscript, '\n1. 一段目 {#num-host}\n    1. 二段目\n\n@num-host を見る。\n');
+        const withList = (value) => fs.writeFileSync(yml, `${originals[0][1]}\nddq:\n  list-numbering: ${value}\n`);
+        withList('["1.", "(1)", "(イ)", "①", "(i)"]');
+        assert.strictEqual(await run('pdf'), 'ok', 'ddq.list-numbering を付けた pdf が通らない');
+        withList('["1.", "(1)", "(イ)"]');
+        for (const kind of ['pdf', 'html']) {
+            assert.strictEqual(await run(kind), 'failed', `3 つだけの ddq.list-numbering で ${kind} が通った`);
+        }
+        say('ddq.list-numbering で番号付きリストの記号を変えられ、誤りがあれば PDF・HTML ともに止まる');
     } finally {
         for (const [file, text] of originals) fs.writeFileSync(file, text);
     }

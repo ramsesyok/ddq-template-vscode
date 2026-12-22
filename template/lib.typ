@@ -80,21 +80,15 @@
 #let IPO-SIZE = 10pt           // IPO 図の文字サイズ（表番号は IPO-NUM-SIZE）
 #let TBL-CAP-GAP = 0.45em      // .tbl のキャプション行と列見出しの間隔（_tbl-auto）
 
-// 番号付きリスト（enum）の採番。規格 表Ｂ.４ の細別番号に合わせ、入れ子の深さで
-//   (1) → ① → (ア) → a) → (a)
-// と自動で切り替える。full: true と併用し、各段は自分の階層の記号だけを表示する
-// （① を (2)① のように親番号と連ねない）。
-//   - カタカナは (ア)=アイウエオ順。イロハ順にするなら "(ア)" を "(イ)" に変える。
-//   - 6段目以降は (a) を繰り返す（規格は5段まで想定）。
-#let ENUM-NUMBERING = (..n) => {
+// 番号付きリスト（enum）の各段の書式（1〜5 段目）。既定は規格 表Ｂ.４ の細別番号。文書ごとに
+// 変えるときは _quarto.yml の ddq.list-numbering（検査は design-doc.lua の list_numbering）。
+//   - "(ア)" はアイウエオ順、"(イ)" はイロハ順になる（Typst の numbering の決まり）。
+#let LIST-NUMBERING = ("(1)", "①", "(ア)", "a)", "(a)")
+// 入れ子の深さで書式を切り替える採番。full: true と併用し、各段は自分の階層の記号だけを
+// 表示する（① を (2)① のように親番号と連ねない）。6 段目以降は 5 段目の書式を繰り返す。
+#let _enum-numbering(patterns) = (..n) => {
   let nums = n.pos()
-  let d = nums.len()
-  let k = nums.last()
-  if d == 1 { numbering("(1)", k) }
-  else if d == 2 { numbering("①", k) }
-  else if d == 3 { numbering("(ア)", k) }
-  else if d == 4 { numbering("a)", k) }
-  else { numbering("(a)", k) }
+  numbering(patterns.at(calc.min(nums.len(), patterns.len()) - 1), nums.last())
 }
 
 // 見出しの文字サイズ（h1〜h5）。採番の書式は【3】の set heading を参照。
@@ -238,15 +232,19 @@
   }
 }
 
+// 文書の番号付きリストの書式（ddq.list-numbering）。design-doc() が設定し、_num-ref が読む。
+#let _list-numbering = state("design-list-numbering", LIST-NUMBERING)
+
 // 番号付きリストの項目への参照（@num-x）。design-doc.lua が参照を #_num-ref("num-x") に、
 // 項目の先頭に #metadata((depth: 段, n: 番号))<num-x> を置く。記号は本文のリストと同じ
-// ENUM-NUMBERING で作る（段だけ渡せばよいので、親の番号は 1 で埋める）。自分の段の記号
+// _enum-numbering で作る（段だけ渡せばよいので、親の番号は 1 で埋める）。自分の段の記号
 // だけを出す（「(3)」「②」）。見つからない（綴り違い等）ときは _xref と同じく赤い「?」。
 #let _num-ref(name) = context {
   let hit = query(label(name))
   if hit.len() > 0 and hit.first().func() == metadata {
     let v = hit.first().value
-    _reference(hit.first().location(), ENUM-NUMBERING(..((1,) * (v.depth - 1)), v.n))
+    let mark = _enum-numbering(_list-numbering.get())
+    _reference(hit.first().location(), mark(..((1,) * (v.depth - 1)), v.n))
   } else {
     text(fill: red)[?#name]
   }
@@ -293,6 +291,7 @@
   toc: false, toc-title: "目 次", toc-depth: 3,
   toc-placed: false,                   // 目次を本文中に置いた（design-doc.lua が前付けの後ろに
                                        // #design-toc() を差し込んだ）か。true なら先頭に出さない
+  list-numbering: LIST-NUMBERING,      // 番号付きリストの 1〜5 段目の書式
   pagebreak-level: 1,                  // 見出しの先頭で自動改ページする最深レベル。
                                        // 0=しない、1=章(h1)、2=章と節(h2。ただし各章で
                                        // 2つ目以降の節のみ)。既定 1
@@ -316,6 +315,7 @@
   // フッターの "n / N" の N は counter(page).final()＝最終ページの番号だから、
   // ずらせば N は綴じ上がり全体の総ページ数と一致する。
   _page-start.update(page-start)
+  _list-numbering.update(list-numbering)
   // 縦ページの余白と背景（外枠・資料番号・ページ番号など）はページ様式が決める。
   // 背景は本文の流し込みに影響しない層。開始ページ番号は様式の背景より先に適用する。
   let page-of = (style.portrait)(meta)
@@ -394,8 +394,8 @@
     it
     _in-tbl.update(false)
   }
-  // 番号付きリストの採番を規格 表Ｂ.４ の細別番号（深さ連動）にする。
-  set enum(full: true, numbering: ENUM-NUMBERING)
+  // 番号付きリストの採番を細別番号（深さ連動）にする。
+  set enum(full: true, numbering: _enum-numbering(list-numbering))
 
   set heading(numbering: if numbered-headings { _heading-numbering(false) } else { none })
   show heading.where(level: 1): set heading(numbering: none) if number-depth < 1

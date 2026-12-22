@@ -51,6 +51,9 @@ $endif$
 $if(ddq.pagebreak-level)$
   pagebreak-level: $ddq.pagebreak-level$,
 $endif$
+$if(ddq-list-numbering)$
+  list-numbering: $ddq-list-numbering$,
+$endif$
 $if(ddq-typst-lang)$
   language: "$ddq-typst-lang$",
 $endif$

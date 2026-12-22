@@ -64,7 +64,7 @@ export function PreviewView({ preview: p }: { preview: Preview }) {
     case 'code':
       return (
         <>
-          <Caption text={p.caption} />
+          {p.caption && <div>{p.caption}</div>}
           <pre>{p.text}</pre>
         </>
       );

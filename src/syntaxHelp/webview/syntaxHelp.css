@@ -233,6 +233,7 @@ h2 button:hover {
   padding: 3px 10px;
   border: 1px solid var(--strong-line);
   text-align: left;
+  vertical-align: top;
   white-space: pre-line;
 }
 

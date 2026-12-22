@@ -138,9 +138,9 @@ export const SYNTAX_ITEMS: SyntaxItem[] = [
     category: 'text',
     kind: 'markdown',
     title: 'リンクを張る',
-    source: '[Quarto 公式サイト](https://quarto.org/)',
-    note: '文書の中の章や図表を指すときは、「番号で参照」の書き方を使います。',
-    preview: { type: 'text', lines: [[{ link: 'Quarto 公式サイト' }]] },
+    source: '詳細は [Quarto 公式サイト](https://quarto.org/) を参照する。',
+    note: 'リンクだけの段落にすると PDF を作れないので、文の中に書きます。文書の中の章や図表を指すときは、「番号で参照」の書き方を使います。',
+    preview: { type: 'text', lines: [['詳細は ', { link: 'Quarto 公式サイト' }, ' を参照する。']] },
     keywords: 'url ハイパーリンク',
     chapter: 6,
     cheat: [{ syntax: '`[表示文字](URL)`' }]
@@ -174,8 +174,8 @@ export const SYNTAX_ITEMS: SyntaxItem[] = [
       type: 'list',
       items: [
         { marker: '•', text: ['入力データ'] },
-        { marker: '•', text: ['受注番号'], depth: 1 },
-        { marker: '•', text: ['顧客コード'], depth: 1 },
+        { marker: '‣', text: ['受注番号'], depth: 1 },
+        { marker: '‣', text: ['顧客コード'], depth: 1 },
         { marker: '•', text: ['出力データ'] }
       ]
     },
@@ -228,7 +228,7 @@ export const SYNTAX_ITEMS: SyntaxItem[] = [
     preview: {
       type: 'list',
       items: [
-        { marker: '☑', text: ['産地の確認'] },
+        { marker: '☒', text: ['産地の確認'] },
         { marker: '☐', text: ['糖度の測定'] }
       ]
     },

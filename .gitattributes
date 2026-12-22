@@ -15,3 +15,5 @@ _extension.yml text eol=lf
 *.tsx text eol=lf
 *.mts text eol=lf
 *.mjs text eol=lf
+# 記法の一覧から作る早見表。Windows でも生成した内容と一致するように LF にする。
+docs/manual/chapters/15-cheatsheet/01-syntax.qmd text eol=lf

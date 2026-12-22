@@ -193,11 +193,11 @@ describe('エクスプローラの右クリック', () => {
 });
 
 describe('エディタの右クリック', () => {
-    it('表エディタは .qmd と .md を編集中にだけ出す', () => {
+    it('表エディタと記法ヘルプは .qmd と .md を編集中にだけ出す', () => {
         const at = (ext: string, focus = true) =>
             visible('editor/context', { editorTextFocus: focus, resourceExtname: ext });
-        expect(at('.qmd')).toEqual(['ddqTemplate.openTableEditor']);
-        expect(at('.md')).toEqual(['ddqTemplate.openTableEditor']);
+        expect(at('.qmd')).toEqual(['ddqTemplate.openTableEditor', 'ddqTemplate.openSyntaxHelp']);
+        expect(at('.md')).toEqual(['ddqTemplate.openTableEditor', 'ddqTemplate.openSyntaxHelp']);
         expect(at('.yml')).toEqual([]);
         expect(at('.qmd', false)).toEqual([]);
     });

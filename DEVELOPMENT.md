@@ -19,7 +19,8 @@ npm run package     # VSIX を作る（開発・CI 用）
 |----------|------|
 | `npm test` | ユニットテスト（pandoc があれば pandoc 連携テストも実行） |
 | `npm run typecheck` | 拡張ホストと Webview の型チェック |
-| `npm run build` | 拡張ホスト（esbuild）と表エディタの Webview（vite。`--mode tableEditor`）のビルド |
+| `npm run build` | 拡張ホスト（esbuild）と Webview（vite。表エディタ `--mode tableEditor`・記法ヘルプ `--mode syntaxHelp`）のビルド |
+| `npm run cheatsheet` | 記法の一覧（`src/syntaxHelp/items.ts`）から利用マニュアルの早見表を作り直す |
 | `npm run check:offline` | 配布物に通信 API・外部 URL が無いことを検査 |
 | `npm run check:audit` | 配布物に入る依存（Webview にバンドルする React 一式・本番依存・同梱の mermaid.min.js に束ねた依存）の脆弱性（0 件必須）。開発用だけの指摘は参考として表示する。バンドルの中身が `tools/third_party.py` の一覧と違っても落ちる。npm のレジストリに問い合わせる |
 
@@ -38,13 +39,14 @@ npm run package     # VSIX を作る（開発・CI 用）
 | `src/runtime/launch.ts` `run.ts` | 起動口（設定・同梱のテンプレートの場所・出力チャネル・終了時の後始末）と子プロセス（quarto）の起動 |
 | `src/runtime/lock.ts` `version.ts` | 執筆フォルダごとの実行中フラグ、版の比較 |
 | `src/mermaid/` | mermaid の図を Webview で描き、キャッシュに書く（下の「mermaid の描画」） |
-| `src/webviewHtml.ts` | Webview の HTML（CSP・nonce）と資産の範囲（表エディタが使う） |
+| `src/webviewHtml.ts` | Webview の HTML（CSP・nonce）と資産の範囲（表エディタと記法ヘルプが使う） |
+| `src/syntaxHelp/` | 記法ヘルプ。記法の一覧 `items.ts` から、パネルと利用マニュアルの早見表を作る |
 | `src/tableEditor/` | 表エディタ一式（旧 ddq-table-editor の `src/` をそのまま移した） |
 
 ## 実拡張ホストでの検証
 
 `npm run test:host` は一時フォルダに検証用の執筆フォルダを作り、専用のプロファイルで
-VSCode を起動して、表エディタが開くこと・mermaid を Webview で描けること・作成と追加・発行
+VSCode を起動して、表エディタと記法ヘルプが開くこと・mermaid を Webview で描けること・作成と追加・発行
 （機構の更新 → HTML・PDF・図を変換）を確かめます。
 
 - **VSCode**: インストール済みのものがあればそれを使います（通信しません）。無い場合だけ
@@ -89,7 +91,7 @@ node tests/host/mermaid.mjs examples/docs # 執筆フォルダの図を描く（
 `dist/mermaid.min.js` は公開時の依存を中に固めてあり、依存の修正版を入れられないためです。
 束ねたときに出力に入ったパッケージは `tools/mermaid-bundle/bundled.json` に書かれます。
 
-VSIX に入る第三者のソフトウェア（上の mermaid のバンドルと、表エディタの Webview の React 一式）のライセンス表示
+VSIX に入る第三者のソフトウェア（上の mermaid のバンドルと、表エディタ・記法ヘルプの Webview の React 一式）のライセンス表示
 `THIRD-PARTY-NOTICES.md` は、`tools/third_party.py` が作る生成物です（手で直さない）。拡張本体
 `out/extension.js` は vscode と Node の標準モジュールしか使わないので対象外です。
 

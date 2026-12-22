@@ -1,0 +1,337 @@
+:root {
+  color-scheme: light dark;
+  --line: var(--vscode-panel-border, rgba(128, 128, 128, 0.35));
+  --strong-line: var(--vscode-descriptionForeground, rgba(128, 128, 128, 0.8));
+  --shade: var(--vscode-textCodeBlock-background, rgba(128, 128, 128, 0.15));
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--vscode-font-family, sans-serif);
+  font-size: var(--vscode-font-size, 13px);
+  line-height: 1.6;
+  color: var(--vscode-foreground);
+  background: var(--vscode-editor-background);
+}
+
+pre,
+code {
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: var(--vscode-editor-font-size, 13px);
+}
+
+:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+
+/* --- 探す --- */
+
+header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px 8px;
+  border-bottom: 1px solid var(--line);
+  background: var(--vscode-editor-background);
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+input {
+  padding: 5px 8px;
+  border: 1px solid var(--vscode-input-border, var(--line));
+  border-radius: 2px;
+  font: inherit;
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+}
+
+input::placeholder {
+  color: var(--vscode-input-placeholderForeground);
+}
+
+.categories,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.categories button,
+.actions button {
+  padding: 4px 12px;
+  border: 1px solid var(--vscode-button-border, transparent);
+  border-radius: 2px;
+  font: inherit;
+  color: var(--vscode-button-secondaryForeground, inherit);
+  background: var(--vscode-button-secondaryBackground, rgba(128, 128, 128, 0.2));
+  cursor: pointer;
+}
+
+.categories button:hover,
+.actions button:hover {
+  background: var(--vscode-button-secondaryHoverBackground, rgba(128, 128, 128, 0.35));
+}
+
+.categories button[aria-pressed='true'],
+.actions button.primary {
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-background);
+}
+
+.actions button.primary:hover {
+  background: var(--vscode-button-hoverBackground, var(--vscode-button-background));
+}
+
+/* 出たり消えたりで一覧が動かないよう、空でも 1 行ぶん取る */
+.status {
+  min-height: 1.6em;
+  color: var(--vscode-descriptionForeground);
+}
+
+.status.error {
+  color: var(--vscode-errorForeground);
+}
+
+.empty {
+  padding: 8px 16px;
+}
+
+/* --- 項目 --- */
+
+.item {
+  border-bottom: 1px solid var(--line);
+}
+
+h2,
+h3,
+p {
+  margin: 0;
+  font-size: inherit;
+  font-weight: normal;
+}
+
+h2 button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 16px;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+h2 button:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.open h2 button {
+  font-weight: 600;
+}
+
+.mark {
+  width: 1em;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+}
+
+.badge {
+  padding: 0 8px;
+  border-radius: 2px;
+  font-size: 0.9em;
+  font-weight: normal;
+  white-space: nowrap;
+  color: var(--vscode-badge-foreground);
+  background: var(--vscode-badge-background);
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 16px 16px calc(24px + 1em);
+}
+
+.detail h3 {
+  color: var(--vscode-descriptionForeground);
+}
+
+.detail pre {
+  margin: 0;
+  padding: 8px 10px;
+  overflow-x: auto;
+  background: var(--shade);
+}
+
+.actions {
+  margin-top: 4px;
+}
+
+/* --- できあがりの見本 --- */
+
+.preview {
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  overflow-x: auto;
+}
+
+.p-heading {
+  font-size: 1.25em;
+  font-weight: 700;
+}
+
+.p-caption {
+  margin: 2px 0 4px;
+  text-align: center;
+}
+
+.p-link {
+  text-decoration: underline;
+  color: var(--vscode-textLink-foreground);
+}
+
+.p-item {
+  display: flex;
+  gap: 0.6em;
+}
+
+.p-item.nested {
+  padding-left: 1.8em;
+}
+
+.p-marker {
+  flex: none;
+}
+
+.preview table {
+  margin: 0 auto;
+  border-collapse: collapse;
+}
+
+.preview th,
+.preview td {
+  padding: 3px 10px;
+  border: 1px solid var(--strong-line);
+  text-align: left;
+  white-space: pre-line;
+}
+
+.preview th {
+  background: var(--shade);
+}
+
+.preview .center {
+  text-align: center;
+}
+
+.preview .right {
+  text-align: right;
+}
+
+.p-break {
+  margin: 12px 0 4px;
+  border-top: 1px dashed var(--strong-line);
+  text-align: center;
+  color: var(--vscode-descriptionForeground);
+}
+
+.p-callout {
+  border: 1px solid var(--vscode-editorWarning-foreground, var(--strong-line));
+}
+
+.p-callout > * {
+  display: block;
+  padding: 3px 10px;
+}
+
+.p-callout strong {
+  background: var(--shade);
+}
+
+.p-image {
+  display: grid;
+  place-items: center;
+  width: 55%;
+  height: 72px;
+  margin: 0 auto;
+  border: 1px solid var(--strong-line);
+  background: var(--shade);
+}
+
+.p-flow {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+.p-box {
+  padding: 4px 14px;
+  border: 1px solid var(--strong-line);
+  background: var(--shade);
+}
+
+.p-ipo {
+  min-width: 380px;
+  border: 1px solid var(--strong-line);
+}
+
+.p-ipo-title {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr 2fr;
+}
+
+.p-ipo-body {
+  display: grid;
+  grid-template-columns: 1.1fr 2fr 1fr;
+}
+
+.p-ipo-title > *,
+.p-ipo-body > * {
+  padding: 2px 8px;
+}
+
+.p-ipo-title > *,
+.p-ipo-body > strong {
+  border-bottom: 1px solid var(--strong-line);
+  text-align: center;
+}
+
+.p-ipo-title > :not(:last-child),
+.p-ipo-body > :not(:nth-child(3n)) {
+  border-right: 1px solid var(--strong-line);
+}
+
+.p-ipo strong {
+  background: var(--shade);
+}
+
+.p-ipo-body > div {
+  min-height: 4.8em;
+}
+
+.p-formula {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  text-align: center;
+}

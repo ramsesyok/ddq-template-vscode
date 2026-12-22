@@ -1,16 +1,11 @@
 # 記法早見表 {#sec-cheatsheet}
 
 書き方が決まっているときに引くための一覧である。詳細は各章を参照すること。
+記法の部分は、VSCode の **DDQ: 記法ヘルプを開く**（@sec-vscode-syntax-help）でも、できあがりの見本つきで引ける。
 
-{{< include 01-structure.qmd >}}
+{{< include 01-syntax.qmd >}}
 
-{{< include 02-figure.qmd >}}
+{{< include 02-settings.qmd >}}
 
-{{< include 03-table.qmd >}}
-
-{{< include 04-layout.qmd >}}
-
-{{< include 05-settings.qmd >}}
-
-{{< include 06-command.qmd >}}
+{{< include 03-command.qmd >}}
 

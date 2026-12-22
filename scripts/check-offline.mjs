@@ -18,7 +18,7 @@ const TARGETS =
     ? args
     : [
         'out/extension.js',
-        ...['tableEditor'].flatMap((view) => [
+        ...['tableEditor', 'syntaxHelp'].flatMap((view) => [
           `out/webview/${view}/assets/main.js`,
           `out/webview/${view}/assets/main.css`
         ])
@@ -41,10 +41,12 @@ const NETWORK_APIS = [
  * 検出されても通信しない URL。
  * - XML 名前空間 … createElementNS などの識別子であって取得先ではない
  * - React のエラー解説ページ … 例外メッセージに埋め込まれる文字列
+ * - Quarto の公式サイト … 記法ヘルプの「リンクを張る」の記入例（文字として出すだけ）
  */
 const ALLOWED_URLS = [
   'http://www.w3.org/',
-  'https://reactjs.org/docs/error-decoder.html'
+  'https://reactjs.org/docs/error-decoder.html',
+  'https://quarto.org/'
 ];
 
 let failed = false;

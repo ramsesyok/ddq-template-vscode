@@ -17,6 +17,7 @@
     "src/runtime/**/*.ts",
     "src/mermaid/**/*.ts",
     "src/testing/**/*.ts",
+    "src/syntaxHelp/*.ts",
     "src/tableEditor/*.ts",
     "src/tableEditor/markdown-document/**/*.ts",
     "src/tableEditor/model/**/*.ts",
@@ -24,6 +25,7 @@
   ],
   "exclude": [
     "src/tableEditor/webview/**",
+    "src/syntaxHelp/webview/**",
     "node_modules",
     "out"
   ]

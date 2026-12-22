@@ -13,6 +13,8 @@
     "noEmit": true
   },
   "include": [
+    "src/syntaxHelp/webview/**/*.ts",
+    "src/syntaxHelp/webview/**/*.tsx",
     "src/tableEditor/webview/**/*.ts",
     "src/tableEditor/webview/**/*.tsx",
     "src/tableEditor/model/**/*.ts",

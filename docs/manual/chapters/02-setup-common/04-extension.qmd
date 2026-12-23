@@ -21,7 +21,7 @@ VSCode の公式サイト（<https://code.visualstudio.com/>）からインス�
 VSIX はコマンドでも入れられる。
 
 ```bat
-code --install-extension ddq-template-vscode-0.1.0.vsix
+code --install-extension ddq-template-vscode-0.1.1.vsix
 ```
 
 入ると、コマンドパレット（`Ctrl+Shift+P`）で `DDQ:` と打つとコマンドが並ぶ。

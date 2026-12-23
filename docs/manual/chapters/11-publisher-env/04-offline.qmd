@@ -20,7 +20,7 @@
 持ち込む前に、リリースページの `SHA256SUMS.txt` でファイルが壊れていないかを確かめるとよい。
 
 ```powershell
-Get-FileHash ddq-template-vscode-0.1.0.vsix -Algorithm SHA256
+Get-FileHash ddq-template-vscode-0.1.1.vsix -Algorithm SHA256
 ```
 
 表示された値が `SHA256SUMS.txt` の同じファイル名の行と一致すればよい。

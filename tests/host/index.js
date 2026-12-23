@@ -275,6 +275,16 @@ async function build(docs) {
         const withList = (value) => fs.writeFileSync(yml, `${originals[0][1]}\nddq:\n  list-numbering: ${value}\n`);
         withList('["1.", "(1)", "(イ)", "①", "(i)"]');
         assert.strictEqual(await run('pdf'), 'ok', 'ddq.list-numbering を付けた pdf が通らない');
+        // リンク・相互参照だけの段落（lib.typ の show link / show ref の回避が無いと Typst が内部エラーで止まる）
+        const beforeLinks = fs.readFileSync(manuscript, 'utf8');
+        fs.appendFileSync(manuscript, [
+            '', '## 参照先 {#sec-host-link}', '', '[リンク](https://example.com)', '', '**[強調したリンク](https://example.com)**', '',
+            '@sec-host-link', '', '@eq-host-link', '', '$$ x = 1 $$ {#eq-host-link}', ''
+        ].join('\n'));
+        assert.strictEqual(await run('pdf'), 'ok', 'リンク・相互参照だけの段落がある pdf が通らない');
+        fs.writeFileSync(manuscript, beforeLinks);
+        say('リンク・相互参照だけの段落があっても pdf が通る');
+
         withList('["1.", "(1)", "(イ)"]');
         for (const kind of ['pdf', 'html']) {
             assert.strictEqual(await run(kind), 'failed', `3 つだけの ddq.list-numbering で ${kind} が通った`);

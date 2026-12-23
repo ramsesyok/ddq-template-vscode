@@ -139,7 +139,7 @@ export const SYNTAX_ITEMS: SyntaxItem[] = [
     kind: 'markdown',
     title: 'リンクを張る',
     source: '詳細は [Quarto 公式サイト](https://quarto.org/) を参照する。',
-    note: 'リンクだけの段落にすると PDF を作れないので、文の中に書きます。文書の中の章や図表を指すときは、「番号で参照」の書き方を使います。',
+    note: '文書の中の章や図表を指すときは、「番号で参照」の書き方を使います。',
     preview: { type: 'text', lines: [['詳細は ', { link: 'Quarto 公式サイト' }, ' を参照する。']] },
     keywords: 'url ハイパーリンク',
     chapter: 6,

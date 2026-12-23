@@ -1,6 +1,6 @@
 # 第三者のソフトウェアとライセンス（THIRD-PARTY-NOTICES）
 
-<!-- ddq-third-party inputs: template/vendor/mermaid.min.js=63510a399bc391d7f22d44c84ac51dc101d507b4 tools/mermaid-bundle/package-lock.json=84565aa329fb91a7531d0d17eb756a53b262c4a5 tools/mermaid-bundle/bundled.json=86bf789646c5a61b9ca8478cd6324fa540836176 package-lock.json=76687ac5f992e3f569c8615745080bf15291fbc7 -->
+<!-- ddq-third-party inputs: template/vendor/mermaid.min.js=63510a399bc391d7f22d44c84ac51dc101d507b4 tools/mermaid-bundle/package-lock.json=84565aa329fb91a7531d0d17eb756a53b262c4a5 tools/mermaid-bundle/bundled.json=86bf789646c5a61b9ca8478cd6324fa540836176 package-lock.json=b80a270c7335761d7336eefa2f39c476d80e40f8 -->
 <!-- 生成物。手で直さない（python tools/third_party.py で作り直す） -->
 
 この拡張（DDQ Template、ramsesyok.ddq-template-vscode）の本体とテンプレートは MIT ライセンスである（同梱の LICENSE）。

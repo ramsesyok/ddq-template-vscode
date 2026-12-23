@@ -179,6 +179,8 @@ npm run manual -- examples/docs   # ほかの執筆フォルダ
   Marketplace は同じ版を 2 度公開できないので、出し直すときは patch を上げます
 - 上げるときは `npm version <版> --no-git-tag-version` と `template/VERSION` を一緒に直します。`src/version.test.ts` が
   形と一致（`package-lock.json` を含む）を照合します
+- `package-lock.json` が変わるので、続けて `python tools/third_party.py` でライセンス表示を作り直します
+  （`src/thirdPartyNotices.test.ts` が照合します）
 
 ## アイコン
 

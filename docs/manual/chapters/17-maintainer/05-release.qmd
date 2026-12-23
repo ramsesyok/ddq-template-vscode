@@ -11,7 +11,10 @@
 
 ```bat
 npm version 0.1.1 --no-git-tag-version
+python tools/third_party.py
 ```
+
+2 行目は、版で変わった `package-lock.json` に合わせてライセンス表示を作り直すもの（npm のレジストリに接続する）。
 
 あわせて `template/VERSION` を同じ値にし、`CHANGELOG.md` に変更を書く。単体テスト（`src/version.test.ts`）が
 形と一致を照合する。版を上げた変更もプルリクエストで `main` に入れる。

@@ -23,6 +23,7 @@ ddq CLI は使わない（Marketplace で配る純粋な拡張）。旧版にあ
 | `src/mechanism.ts` | 機構（`_extensions/ddq/`）の照合・更新、雛形の配置（作成・追加）、執筆フォルダのパスの検査。原本は同梱の `template/` |
 | `src/runtime/` | 起動口（`launch.ts`: 設定・同梱のテンプレートの場所・「DDQ」出力チャネル・終了時の後始末）、子プロセス（quarto）の起動（`run.ts`）、執筆フォルダごとの実行中フラグ（`lock.ts`）、版の比較（`version.ts`） |
 | `src/mermaid/` | mermaid の図を Webview で SVG にし、キャッシュ `diagrams/mmd-<キー>.svg` に書く。原稿からの図の取り出しとキーはフィルタと同じ規則（契約 `tests/fixtures/contract/diagrams.json`） |
+| `src/completion/` | 原稿の `:::` の後の補完（独自記法のひな形と属性）。候補は `divSyntax.ts` の表。`design-doc.lua` の Div の記法・属性を変えたらここも直す |
 | `src/webviewHtml.ts` | Webview の HTML（CSP・nonce・バンドルの URI）と、読ませてよい資産の範囲（`localResourceRoots`） |
 | `src/tableEditor/` | 表エディタ（旧 ddq-table-editor の `src/` をそのまま移したもの） |
 | `template/` | 機構（フィルタ・`lib.typ`・既定のページ様式 `page-style-plain.typ` など）と雛形。拡張に同梱する |

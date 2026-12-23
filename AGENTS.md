@@ -23,7 +23,9 @@ ddq CLI は使わない（Marketplace で配る純粋な拡張）。旧版にあ
 | `src/mechanism.ts` | 機構（`_extensions/ddq/`）の照合・更新、雛形の配置（作成・追加）、執筆フォルダのパスの検査。原本は同梱の `template/` |
 | `src/runtime/` | 起動口（`launch.ts`: 設定・同梱のテンプレートの場所・「DDQ」出力チャネル・終了時の後始末）、子プロセス（quarto）の起動（`run.ts`）、執筆フォルダごとの実行中フラグ（`lock.ts`）、版の比較（`version.ts`） |
 | `src/mermaid/` | mermaid の図を Webview で SVG にし、キャッシュ `diagrams/mmd-<キー>.svg` に書く。原稿からの図の取り出しとキーはフィルタと同じ規則（契約 `tests/fixtures/contract/diagrams.json`） |
+| `src/completion/` | 原稿の `:::` の後の補完（独自記法のひな形と属性）。候補は `divSyntax.ts` の表。`design-doc.lua` の Div の記法・属性を変えたらここも直す |
 | `src/webviewHtml.ts` | Webview の HTML（CSP・nonce・バンドルの URI）と、読ませてよい資産の範囲（`localResourceRoots`） |
+| `src/syntaxHelp/` | 記法ヘルプ。記法の一覧は `items.ts` が正で、パネルと利用マニュアル 15 章の早見表（`01-syntax.qmd`。生成物）の両方をここから作る。記法を足す・変えるときはここを直し、`npm run cheatsheet` を流す |
 | `src/tableEditor/` | 表エディタ（旧 ddq-table-editor の `src/` をそのまま移したもの） |
 | `template/` | 機構（フィルタ・`lib.typ`・既定のページ様式 `page-style-plain.typ` など）と雛形。拡張に同梱する |
 | `examples/docs/` | サンプル文書の執筆フォルダ。VSIX には入れない |
@@ -43,7 +45,7 @@ ID は `ddqTemplate.*` に統一する（コマンド・設定・viewType）。�
   （Marketplace は `-beta3` のような接尾辞を受け付けない。プレリリースは minor を奇数にして `--pre-release` で出す）。
   `src/version.test.ts` が照合する。詳しくは DEVELOPMENT.md の「版」
 - 画面の配色は VSCode のテーマ変数（`--vscode-*`）だけを使う
-- Webview は画面ごとに別の IIFE（いまは `vite build --mode tableEditor` だけ）で、
+- Webview は画面ごとに別の IIFE（`vite build --mode tableEditor` / `--mode syntaxHelp`）で、
   出力は `out/webview/<画面>/assets/main.{js,css}`。mermaid の描画の Webview はバンドルを持たず、
   同梱の `template/vendor/mermaid.min.js` を読む
 - `.gitignore` はリポジトリのルートにある（ルートの `/*/.gitignore` 規則でここの `.gitignore` は

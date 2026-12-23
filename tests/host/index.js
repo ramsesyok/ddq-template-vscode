@@ -6,9 +6,11 @@
  * VSCode を `--extensionDevelopmentPath` / `--extensionTestsPath` で起動し、この `run()` が
  * 本物の VSCode API の上で走る。見るもの:
  *   1. 表エディタのパネルが開き、画面が起動する（バンドル・CSP・資産の範囲）
- *   2. mermaid を Webview で描いてキャッシュに書く
- *   3. 設計書リポジトリの作成・執筆フォルダの追加
- *   4. 発行（機構の更新 → HTML・PDF（既定と差し替えたページ様式）・図を変換。Quarto があるときだけ）
+ *      `:::` の補完が、言語 ID によらず執筆フォルダの原稿にだけ出る
+ *   2. 記法ヘルプのパネルが開き、画面が起動する
+ *   3. mermaid を Webview で描いてキャッシュに書く
+ *   4. 設計書リポジトリの作成・執筆フォルダの追加
+ *   5. 発行（機構の更新 → HTML・PDF（既定と差し替えたページ様式）・図を変換。Quarto があるときだけ）
  */
 const assert = require('node:assert');
 const { execFileSync } = require('node:child_process');
@@ -73,11 +75,23 @@ async function run() {
     say('表エディタを閉じてから開き直せる（開き直した画面も起動する）');
     await vscode.window.tabGroups.close(tableTabs());
 
+    // 記法ヘルプ
+    await vscode.commands.executeCommand('ddqTemplate.openSyntaxHelp');
+    await readied('syntaxHelp', 1);
+    say('記法ヘルプの画面が起動し、拡張へ ready が届く（バンドル・CSP・資産の範囲）');
+    await vscode.window.tabGroups.close(
+        vscode.window.tabGroups.all
+            .flatMap((g) => g.tabs)
+            .filter((t) => t.input instanceof vscode.TabInputWebview && /DDQ 記法ヘルプ/.test(t.label))
+    );
+
     // 旧拡張の ID と、外した改訂履歴・ラベルのコマンドは残っていない
     const commands = await vscode.commands.getCommands(true);
     const stale = commands.filter((c) => /^ddq(Revision|TableEditor)\.|^ddqTemplate\.(tags|newRevision)$/.test(c));
     assert.deepStrictEqual(stale, [], `外したコマンドが残っている: ${stale}`);
     say('旧 ID（ddqRevision.* / ddqTableEditor.*）と改訂履歴・ラベルのコマンドは登録されない');
+
+    await completion(docs);
 
     await mermaid();
 
@@ -92,6 +106,30 @@ async function run() {
     }
 
     fs.writeFileSync(path.join(process.env.HOST_OUT, 'host-result.txt'), log.join('\n'), 'utf8');
+}
+
+/** `:::` の後の補完（src/completion/）。登録（拡張子・言語 ID）と執筆フォルダの判定を本物の API で見る。 */
+async function completion(docs) {
+    const outside = path.join(process.env.HOST_OUT, 'outside');
+    fs.mkdirSync(outside, { recursive: true });
+    const labels = async (dir, name, text) => {
+        const file = path.join(dir, name);
+        fs.writeFileSync(file, text);
+        const document = await vscode.workspace.openTextDocument(vscode.Uri.file(file));
+        const list = await vscode.commands.executeCommand(
+            'vscode.executeCompletionItemProvider',
+            document.uri,
+            new vscode.Position(0, text.length),
+            ':'
+        );
+        fs.rmSync(file);
+        return list.items.map((i) => i.label.label ?? i.label).filter((l) => /^\.(tbl|ipo|landscape)/.test(l));
+    };
+    const all = ['.tbl', '.tbl .unnumbered', '.ipo', '.landscape'];
+    assert.deepStrictEqual(await labels(docs, 'completion.qmd', ':::'), all, '.qmd の ::: で補完が出ない');
+    assert.deepStrictEqual(await labels(docs, 'completion.md', ':::'), all, '.md の ::: で補完が出ない');
+    assert.deepStrictEqual(await labels(outside, 'completion.md', ':::'), [], '執筆フォルダの外で補完が出た');
+    say('::: の後に独自記法の補完が出る（執筆フォルダの .qmd / .md だけ）');
 }
 
 /**

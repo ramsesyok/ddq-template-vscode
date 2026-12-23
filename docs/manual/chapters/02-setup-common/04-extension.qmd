@@ -35,6 +35,7 @@ code --install-extension ddq-template-vscode-0.1.0.vsix
 | DDQ: HTML を作成 | 配布 HTML（`<執筆フォルダ>\_book\`）を作る | @sec-build |
 | DDQ: 図を変換 | `diagrams/` の `.mmd` を `.svg` にする | @sec-figure |
 | DDQ: 機構を更新 | `_extensions/ddq/` を拡張の版にする | @sec-update-doc |
+| DDQ: 記法ヘルプを開く | 記法を調べて原稿に入れる | @sec-vscode-syntax-help |
 | DDQ: 表エディタを開く | 統一テーブルの視覚編集 | @sec-vscode-table-editor |
 :::
 

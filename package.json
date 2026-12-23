@@ -80,6 +80,11 @@
         "command": "ddqTemplate.openTableEditor",
         "title": "表エディタを開く",
         "category": "DDQ"
+      },
+      {
+        "command": "ddqTemplate.openSyntaxHelp",
+        "title": "記法ヘルプを開く",
+        "category": "DDQ"
       }
     ],
     "menus": {
@@ -115,6 +120,11 @@
           "command": "ddqTemplate.openTableEditor",
           "when": "editorTextFocus && (resourceExtname == .qmd || resourceExtname == .md)",
           "group": "navigation"
+        },
+        {
+          "command": "ddqTemplate.openSyntaxHelp",
+          "when": "editorTextFocus && (resourceExtname == .qmd || resourceExtname == .md)",
+          "group": "navigation"
         }
       ]
     },
@@ -138,10 +148,12 @@
   },
   "scripts": {
     "build:ext": "node esbuild.mjs",
-    "build:webview": "vite build --mode tableEditor",
+    "build:webview": "vite build --mode tableEditor && vite build --mode syntaxHelp",
     "build": "npm run build:ext && npm run build:webview",
     "watch:ext": "node esbuild.mjs --watch",
     "watch:webview:tableEditor": "vite build --mode tableEditor --watch",
+    "watch:webview:syntaxHelp": "vite build --mode syntaxHelp --watch",
+    "cheatsheet": "vitest run src/syntaxHelp/cheatsheet.test.ts -u",
     "test": "vitest run",
     "test:host": "node tests/host/run.mjs",
     "manual": "node tests/host/manual.mjs",

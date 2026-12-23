@@ -86,7 +86,7 @@ lock に入っていても出力に入らないもの（例: KaTeX のコマン�
 | ts-dedent | 2.3.0 | MIT | <https://www.npmjs.com/package/ts-dedent/v/2.3.0> |
 | uuid | 14.0.3 | MIT | <https://www.npmjs.com/package/uuid/v/14.0.3> |
 
-### 表エディタの Webview にバンドルしたもの（3 件）
+### 表エディタと記法ヘルプの Webview にバンドルしたもの（3 件）
 
 | 名前 | 版 | ライセンス | 入手先 |
 |---|---|---|---|

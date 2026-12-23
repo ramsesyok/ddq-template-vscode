@@ -46,6 +46,14 @@
     },
     {
       "type": "npm",
+      "script": "watch:webview:syntaxHelp",
+      "label": "npm: watch:webview:syntaxHelp",
+      "isBackground": true,
+      "problemMatcher": [],
+      "detail": "記法ヘルプの Webview を監視ビルドする"
+    },
+    {
+      "type": "npm",
       "script": "test",
       "label": "npm: test",
       "group": "test",

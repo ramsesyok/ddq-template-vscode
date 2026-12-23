@@ -7,9 +7,10 @@
  * 本物の VSCode API の上で走る。見るもの:
  *   1. 表エディタのパネルが開き、画面が起動する（バンドル・CSP・資産の範囲）
  *      `:::` の補完が、言語 ID によらず執筆フォルダの原稿にだけ出る
- *   2. mermaid を Webview で描いてキャッシュに書く
- *   3. 設計書リポジトリの作成・執筆フォルダの追加
- *   4. 発行（機構の更新 → HTML・PDF（既定と差し替えたページ様式）・図を変換。Quarto があるときだけ）
+ *   2. 記法ヘルプのパネルが開き、画面が起動する
+ *   3. mermaid を Webview で描いてキャッシュに書く
+ *   4. 設計書リポジトリの作成・執筆フォルダの追加
+ *   5. 発行（機構の更新 → HTML・PDF（既定と差し替えたページ様式）・図を変換。Quarto があるときだけ）
  */
 const assert = require('node:assert');
 const { execFileSync } = require('node:child_process');
@@ -73,6 +74,16 @@ async function run() {
     await readied('tableEditor', 2);
     say('表エディタを閉じてから開き直せる（開き直した画面も起動する）');
     await vscode.window.tabGroups.close(tableTabs());
+
+    // 記法ヘルプ
+    await vscode.commands.executeCommand('ddqTemplate.openSyntaxHelp');
+    await readied('syntaxHelp', 1);
+    say('記法ヘルプの画面が起動し、拡張へ ready が届く（バンドル・CSP・資産の範囲）');
+    await vscode.window.tabGroups.close(
+        vscode.window.tabGroups.all
+            .flatMap((g) => g.tabs)
+            .filter((t) => t.input instanceof vscode.TabInputWebview && /DDQ 記法ヘルプ/.test(t.label))
+    );
 
     // 旧拡張の ID と、外した改訂履歴・ラベルのコマンドは残っていない
     const commands = await vscode.commands.getCommands(true);

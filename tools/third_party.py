@@ -9,7 +9,7 @@
   metafile で出力に入ったパッケージと、それらが中に固めている依存（同じフォルダの bundled.json。
   作り方は build.mjs）だけ。本文はその lock を一時フォルダで `npm ci --ignore-scripts --omit=dev`
   した package から取る（npm のレジストリに接続する。開発時だけの作業で、配布物は通信しない）
-- 表エディタの Webview にバンドルされる React（ルートの node_modules から）
+- 表エディタと記法ヘルプの Webview にバンドルされる React（ルートの node_modules から）
 
 拡張本体（out/extension.js）は vscode と Node の標準モジュールしか使わないので、第三者のコードを含まない。
 
@@ -267,7 +267,7 @@ def main() -> None:
         "",
         table(mermaid),
         "",
-        f"### 表エディタの Webview にバンドルしたもの（{len(react)} 件）",
+        f"### 表エディタと記法ヘルプの Webview にバンドルしたもの（{len(react)} 件）",
         "",
         table(react),
         "",

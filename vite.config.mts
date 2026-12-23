@@ -11,7 +11,9 @@ const here = (relative: string) => fileURLToPath(new URL(relative, import.meta.u
  */
 const views = {
   // 表エディタ（旧 ddq-table-editor）
-  tableEditor: { entry: './src/tableEditor/webview/main.tsx', name: 'QuartoTableWebview' }
+  tableEditor: { entry: './src/tableEditor/webview/main.tsx', name: 'QuartoTableWebview' },
+  // 記法ヘルプ
+  syntaxHelp: { entry: './src/syntaxHelp/webview/main.tsx', name: 'SyntaxHelpWebview' }
 } as const
 
 export default defineConfig(({ mode }) => {

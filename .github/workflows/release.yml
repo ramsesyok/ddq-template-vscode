@@ -109,7 +109,9 @@ jobs:
           mkdir release
           cp "ddq-template-vscode-$VERSION.vsix" release/
           cp docs/manual/design-doc.pdf "release/ddq-manual-$VERSION.pdf"
-          tar -a -c -f "release/ddq-manual-html-$VERSION.zip" -C docs/manual/_book .
+          # Git Bash の tar は GNU 版で、-a を付けても zip にならない（名前だけ .zip の tar になる）ので 7z で作り、zip として開けるかを見る
+          (cd docs/manual/_book && 7z a -tzip "../../../release/ddq-manual-html-$VERSION.zip" .)
+          python -m zipfile -t "release/ddq-manual-html-$VERSION.zip"
           node scripts/release-assets.mjs sums release
 
       - uses: actions/upload-artifact@v6

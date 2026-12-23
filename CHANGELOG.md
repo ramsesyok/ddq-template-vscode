@@ -2,6 +2,8 @@
 
 ## 次の版（未公開）
 
+- リンクまたは相互参照（`@sec-…` など）だけの段落があると、Typst の内部エラー
+  「expected link ancestor in logical tree」で PDF を作れなかったのを直した
 - PDF の番号付きリストの記号（細別番号）を、`_quarto.yml` の `ddq.list-numbering` で変えられるようにした。
   1〜5 段目の書式を 5 つ並べる。省けばこれまでと同じ `(1)` → `①` → `(ア)` → `a)` → `(a)`。書式に誤りがあれば発行を止める
 - 会社様式（`styles/`）とその見本（`examples/company/`・`examples/company-spec/`）をこのリポジトリから外した。

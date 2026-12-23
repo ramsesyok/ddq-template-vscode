@@ -353,6 +353,14 @@
   show par: it => context {
     if _in-list.get() { it } else { pad(left: _indent-level() * HEAD-INDENT-STEP, it) }
   }
+  // リンク・参照の直後に空の文字列を置く。上の show par のように段落を pad で包むと、
+  // リンクだけの段落で Typst 0.15.1 が PDF のタグを組めず、内部エラー
+  // 「expected link ancestor in logical tree」で止まる。段落の中身をリンクだけにしなければ
+  // 避けられる。空の文字列は幅も改行位置も変えない（h(0pt) や結合子は行分割に関わるので使わない。
+  // metadata や [] では避けられない）。Typst 側で直ったら外してよい。
+  // 中身がブロック（生の Typst で書いた #link(…, block[…]) など）のときは、後ろに空の段落が
+  // できて余白が増えるため足さない（ブロックならもともとこのエラーにならない）。
+  show link: it => if it.body.func() in (block, image, table, grid, figure) { it } else { it + text("") }
   show raw: set text(font: code-font, size: 1.25em)
   show raw.where(block: true): it => ddq-code-block(it)
 
@@ -504,7 +512,7 @@
         let number = numbering(el.numbering, ..counter(heading).at(el.location()))
         _with-supplement(if it.supplement == auto { none } else { it.supplement }, number)
       }
-    } else { it }
+    } else { it + text("") }  // show link と同じ回避（標準の参照は show link を通らない）
   }
 
   // ---- タイトルページ（cover: true のときだけ出す。既定は出さない）----

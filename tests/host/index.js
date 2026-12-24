@@ -27,15 +27,16 @@ function say(what) {
 /**
  * その画面の Webview から ready が n 回届くまで待つ（EXT-04）。届けば、バンドルが資産の範囲
  * （localResourceRoots）と CSP の中で読み込めてスクリプトが動き、メッセージが拡張まで届いている。
+ * 最長 60 秒待つ。release.yml は日本語の書体を入れる処理と重ねて走らせるので、起動直後の画面は 20 秒では間に合わないことがある。
  */
 async function readied(view, n) {
     let seen;
-    for (let i = 0; i < 100; i++) {
+    for (let i = 0; i < 300; i++) {
         seen = await vscode.commands.executeCommand('ddqTemplate.internal.webviewReadies');
         if (seen[view] >= n) return;
         await new Promise((r) => setTimeout(r, 200));
     }
-    assert.fail(`${view} の画面が起動しない（ready が ${n} 回届かない: ${JSON.stringify(seen)}）`);
+    assert.fail(`${view} の画面が 60 秒待っても起動しない（ready が ${n} 回届かない: ${JSON.stringify(seen)}）`);
 }
 
 async function run() {
